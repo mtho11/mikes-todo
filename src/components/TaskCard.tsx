@@ -2,7 +2,7 @@ import { Bell, CalendarDays, Circle, CircleCheck, Flag, FolderInput, ListChecks,
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { discardIfEmpty, newId, trashTasks, updateTask } from '../db/actions';
 import type { ChecklistItem, Task } from '../db/schema';
-import { dayLabel, deadlineLabel } from '../domain/dates';
+import { dayLabel, deadlineLabel, endOf, spanLabel } from '../domain/dates';
 import { describeRepeat } from '../domain/repeat';
 import { useDraft } from '../hooks/useDraft';
 import { useData } from '../state/data';
@@ -112,7 +112,10 @@ function Card({ task, today, tagNames, rule }: {
   }, [task.id]);
 
   const pick = (kind: PickerKind) => (e: React.MouseEvent) => openPicker(kind, [task.id], e.currentTarget);
-  const whenText = task.startDate
+  const end = endOf(task);
+  const whenText = end
+    ? spanLabel(task.startDate!, end, today)
+    : task.startDate
     ? task.evening && task.startDate === today ? 'This Evening' : dayLabel(task.startDate, today)
     : task.bucket === 'someday' ? 'Someday' : null;
 

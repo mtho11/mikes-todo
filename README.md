@@ -58,6 +58,9 @@ never touch your real list. `npm test` runs the tests.
   dragging files onto it, or by pasting while typing in it. Images and PDFs can be viewed; other files are downloaded.
   Each file can be up to 10 MB. Backups and the iCloud file include them, so large attachments make
   that file big and it is rewritten after every change.
+- A to-do can cover a range of days: tick **Date range** under the calendar in **When**, then pick the
+  first and last day. It joins Today on the first day and stays there until you complete it. Dragging
+  it to another day in Upcoming moves the whole range.
 - Reorder checklist items with <kbd>⌥↑</kbd> / <kbd>⌥↓</kbd>, and headings with their arrow buttons.
 - Not included: natural-language dates, two-way sync, a phone layout, calendar events, and a system-wide
   Quick Entry hotkey.

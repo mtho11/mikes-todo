@@ -5,7 +5,7 @@ import {
   setWhen, stopRepeat, toggleTag, trashTasks, updateProject, whenPatch, type When,
 } from '../db/actions';
 import type { RepeatConfig, RepeatUnit } from '../db/schema';
-import { fromStr } from '../domain/dates';
+import { dayLabel, endOf, fromStr } from '../domain/dates';
 import { askForNotifications } from '../hooks/useReminders';
 import { useData } from '../state/data';
 import { changeStatus, close, closePicker, openPicker, useUI, type Picker } from '../state/ui';
@@ -73,6 +73,22 @@ function WhenPicker({ picker }: { picker: Picker }) {
   const isTask = picker.target === 'tasks';
   const task = isTask ? taskMap.get(picker.ids[0]) : undefined;
   const [time, setTime] = useState(task?.reminder ?? '');
+  const end = task ? endOf(task) : null;
+  const [range, setRange] = useState(!!end);
+  /** The first day of a range being picked. */
+  const [from, setFrom] = useState<string | null>(null);
+
+  const toggleRange = () => {
+    setRange(!range);
+    // A to-do with a single date only needs its last day.
+    setFrom(!range && !end && task?.startDate && task.startDate >= today ? task.startDate : null);
+  };
+
+  const pickDay = (date: string) => {
+    if (!range) apply({ type: 'date', date, end: null });
+    else if (!from || date < from) setFrom(date);
+    else apply({ type: 'date', date: from, end: date });
+  };
 
   const apply = (when: When) => {
     if (isTask) void setWhen(picker.ids, when);
@@ -88,7 +104,17 @@ function WhenPicker({ picker }: { picker: Picker }) {
       <div className="pop-title">When?</div>
       <Item icon={<Star size={15} className="star" />} onClick={() => apply({ type: 'today' })}>Today</Item>
       {isTask && <Item icon={<Moon size={15} className="moon" />} onClick={() => apply({ type: 'evening' })}>This Evening</Item>}
-      <Calendar value={item?.startDate ?? null} today={today} min={today} onPick={(date) => apply({ type: 'date', date })} />
+      <Calendar value={from ?? item?.startDate ?? null} end={from ? null : end} today={today} min={today} onPick={pickDay} />
+      {isTask && (
+        <div className="range-row">
+          <label><input type="checkbox" checked={range} onChange={toggleRange} /> Date range</label>
+          {range && (
+            <span className="meta" role="status">
+              {from ? `From ${dayLabel(from, today)}: pick the last day` : 'Pick the first day'}
+            </span>
+          )}
+        </div>
+      )}
       <Item icon={<Archive size={15} />} onClick={() => apply({ type: 'someday' })}>Someday</Item>
       <Item icon={<Layers size={15} />} onClick={() => apply({ type: 'anytime' })}>Anytime (clear date)</Item>
       {isTask && (

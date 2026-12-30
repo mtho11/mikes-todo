@@ -4,7 +4,9 @@ import { useState } from 'react';
 import type { DateStr } from '../db/schema';
 import { fromStr, toStr } from '../domain/dates';
 
-export function Calendar({ value, today, min, onPick }: {
+export function Calendar({ value, end = null, today, min, onPick }: {
+  /** With `end`, the days from `value` to `end` are highlighted. */
+  end?: DateStr | null;
   value: DateStr | null; today: DateStr; min?: DateStr; onPick: (d: DateStr) => void;
 }) {
   const [month, setMonth] = useState(() => startOfMonth(fromStr(value ?? today)));
@@ -27,7 +29,7 @@ export function Calendar({ value, today, min, onPick }: {
               key={s}
               aria-label={format(d, 'MMMM d, yyyy')}
               disabled={!!min && s < min}
-              className={`cal-day ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${s === today ? 'today' : ''} ${s === value ? 'picked' : ''}`}
+              className={`cal-day ${d.getMonth() !== month.getMonth() ? 'other' : ''} ${s === today ? 'today' : ''} ${s === value || s === end ? 'picked' : ''} ${value && end && s > value && s < end ? 'between' : ''}`}
               onClick={() => onPick(s)}
             >
               {d.getDate()}

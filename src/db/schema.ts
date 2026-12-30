@@ -23,6 +23,8 @@ export interface Task {
   /** "When": the day the to-do appears in Today. */
   startDate: DateStr | null;
   evening: boolean;
+  /** Last day of a date range that begins on startDate. Read it with `endOf`. */
+  endDate?: DateStr | null;
   deadline: DateStr | null;
   /** HH:mm on startDate. */
   reminder: string | null;
@@ -91,7 +93,11 @@ export interface RepeatConfig {
 export type TaskTemplate = Pick<
   Task,
   'title' | 'notes' | 'markdown' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
-> & { deadlineOffset: number | null };
+> & {
+  deadlineOffset: number | null;
+  /** Days from the first day of a range to its last. */
+  endOffset?: number | null;
+};
 
 export interface RepeatRule extends RepeatConfig {
   id: ID;

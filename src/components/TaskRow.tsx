@@ -3,7 +3,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { Bell, FileText, Flag, ListChecks, Moon, Paperclip, Repeat, Star } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { Task } from '../db/schema';
-import { dayLabel, deadlineLabel } from '../domain/dates';
+import { dayLabel, deadlineLabel, endOf, spanLabel } from '../domain/dates';
 import { useData } from '../state/data';
 import { changeStatus, open, openPicker, select, useUI } from '../state/ui';
 import { Checkbox } from './common';
@@ -42,6 +42,7 @@ export function TaskRow({ task, section, show }: { task: Task; section: Section;
   });
 
   const parent = task.projectId ? projectMap.get(task.projectId) : task.areaId ? areaMap.get(task.areaId) : undefined;
+  const end = endOf(task);
   const overdue = !!task.deadline && task.deadline <= today;
 
   return (
@@ -66,11 +67,12 @@ export function TaskRow({ task, section, show }: { task: Task; section: Section;
       />
       <div className="row-main">
         <div className="row-line">
-          {show.showWhen && task.startDate && task.startDate > today && <span className="when">{dayLabel(task.startDate, today)}</span>}
+          {show.showWhen && !end && task.startDate && task.startDate > today && <span className="when">{dayLabel(task.startDate, today)}</span>}
           {show.showWhen && task.startDate && task.startDate <= today &&
             (task.evening && task.startDate === today
               ? <Moon className="moon" size={13} />
               : <Star className="star" size={13} />)}
+          {end && <span className="when">{spanLabel(task.startDate!, end, today)}</span>}
           <span className={`row-title ${task.title ? '' : 'placeholder'}`}>{task.title || 'New To-Do'}</span>
           {task.repeatId && <Repeat className="meta" size={12} />}
           {task.reminder && <Bell className="meta" size={12} />}

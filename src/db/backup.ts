@@ -31,7 +31,7 @@ const repeat: Shape = {
 const SHAPES: Record<TableName, Shape> = {
   tasks: {
     id: str, title: str, notes: str, markdown: optional(bool), status, completedAt: nullable(num), trashedAt: nullable(num),
-    bucket: oneOf('inbox', 'anytime', 'someday'), startDate: nullable(date), evening: bool, deadline: nullable(date),
+    bucket: oneOf('inbox', 'anytime', 'someday'), startDate: nullable(date), evening: bool, endDate: optional(nullable(date)), deadline: nullable(date),
     reminder: nullable(time), remindedAt: nullable(str), ...filing, tagIds: list(str), checklist,
     repeatId: nullable(str), spawnedFrom: nullable(str), order: num, todayOrder: num, createdAt: num,
   },
@@ -47,7 +47,7 @@ const SHAPES: Record<TableName, Shape> = {
     id: str, ...repeat, anchor: date, nextDate: nullable(date),
     template: shape({
       title: str, notes: str, markdown: optional(bool), ...filing, tagIds: list(str), checklist, evening: bool,
-      reminder: nullable(time), deadlineOffset: nullable(num),
+      reminder: nullable(time), deadlineOffset: nullable(num), endOffset: optional(nullable(num)),
     }),
   },
   attachments: { id: str, ownerId: str, fileId: str, name: str, type: str, size: num, createdAt: num },

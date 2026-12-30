@@ -1,4 +1,4 @@
-import { daysBetween, plusDays, todayStr } from '../domain/dates';
+import { daysBetween, endOf, plusDays, todayStr } from '../domain/dates';
 import { afterCompletion, nextOccurrence } from '../domain/repeat';
 import { clearHistory, forget, mutate, type Tx } from './history';
 import type {
@@ -67,26 +67,42 @@ export async function discardIfEmpty(id: ID) {
 
 export type When =
   | { type: 'today' } | { type: 'evening' } | { type: 'anytime' } | { type: 'someday' }
-  | { type: 'date'; date: DateStr };
+  /** `end`: a date makes a range, null a single day, and left out keeps the to-do's range length. */
+  | { type: 'date'; date: DateStr; end?: DateStr | null };
 
 export function whenPatch(when: When, today = todayStr()): Partial<Task> {
   switch (when.type) {
     case 'today':
-      return { bucket: 'anytime', startDate: today, evening: false };
+      return { bucket: 'anytime', startDate: today, endDate: null, evening: false };
     case 'evening':
-      return { bucket: 'anytime', startDate: today, evening: true };
-    case 'date':
-      return { bucket: 'anytime', startDate: when.date < today ? today : when.date, evening: false };
+      return { bucket: 'anytime', startDate: today, endDate: null, evening: true };
+    case 'date': {
+      const startDate = when.date < today ? today : when.date;
+      return { bucket: 'anytime', startDate, endDate: when.end && when.end > startDate ? when.end : null, evening: false };
+    }
     case 'anytime':
-      return { bucket: 'anytime', startDate: null, evening: false, reminder: null };
+      return { bucket: 'anytime', startDate: null, endDate: null, evening: false, reminder: null };
     case 'someday':
-      return { bucket: 'someday', startDate: null, evening: false, reminder: null };
+      return { bucket: 'someday', startDate: null, endDate: null, evening: false, reminder: null };
   }
 }
 
-export function setWhen(ids: ID[], when: When) {
-  const patch = whenPatch(when);
-  return mutate((tx) => patchTasks(tx, ids, () => patch));
+/** `whenPatch`, adjusted so that moving a to-do around does not lose its range by accident. */
+function whenFor(t: Task, when: When, today: DateStr): Partial<Task> {
+  const patch = whenPatch(when, today);
+  const end = endOf(t);
+  if (!end) return patch;
+  // Dragged to another day: the whole range moves.
+  if (when.type === 'date' && when.end === undefined)
+    return { ...patch, endDate: plusDays(patch.startDate!, daysBetween(t.startDate!, end)) };
+  // Moved within today, between the day and the evening, while the range is running.
+  if ((when.type === 'today' || when.type === 'evening') && t.startDate! <= today && end >= today)
+    return { ...patch, endDate: end, startDate: when.type === 'today' ? t.startDate : today };
+  return patch;
+}
+
+export function setWhen(ids: ID[], when: When, today = todayStr()) {
+  return mutate((tx) => patchTasks(tx, ids, (t) => whenFor(t, when, today)));
 }
 
 export function setDeadline(ids: ID[], deadline: DateStr | null) {
@@ -113,7 +129,7 @@ export function moveTasks(ids: ID[], to: Destination) {
       const nowhere = { areaId: null, projectId: null, headingId: null };
       switch (to.type) {
         case 'inbox':
-          return { ...nowhere, bucket: 'inbox', startDate: null, evening: false, reminder: null };
+          return { ...nowhere, bucket: 'inbox', startDate: null, endDate: null, evening: false, reminder: null };
         case 'none':
           return nowhere;
         case 'project':
@@ -133,15 +149,17 @@ function templateFrom(t: Task): TaskTemplate {
     tagIds: t.tagIds, evening: t.evening, reminder: t.reminder,
     checklist: t.checklist.map((c) => ({ ...c, done: false })),
     deadlineOffset: t.deadline && t.startDate ? daysBetween(t.startDate, t.deadline) : null,
+    endOffset: endOf(t) ? daysBetween(t.startDate!, t.endDate!) : null,
   };
 }
 
 function fromTemplate(rule: RepeatRule, template: TaskTemplate, date: DateStr, spawnedFrom: ID | null): Task {
-  const { deadlineOffset, ...fields } = template;
+  const { deadlineOffset, endOffset, ...fields } = template;
   return blankTask({
     ...fields,
     bucket: 'anytime',
     startDate: date,
+    endDate: endOffset ? plusDays(date, endOffset) : null,
     deadline: deadlineOffset == null ? null : plusDays(date, deadlineOffset),
     repeatId: rule.id,
     spawnedFrom,

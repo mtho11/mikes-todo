@@ -64,6 +64,7 @@ function QuickEntry() {
   const [when, setWhen] = useState('');
   const [date, setDate] = useState('');
   const [deadline, setDeadline] = useState('');
+  const [until, setUntil] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const addFiles = (more: File[]) => setFiles((f) => [...f, ...more]);
@@ -74,7 +75,7 @@ function QuickEntry() {
     saving.current = true;
     const [kind, id] = place.split(':');
     let schedule: Partial<Task> = {};
-    if (when === 'date') schedule = date ? whenPatch({ type: 'date', date }, today) : {};
+    if (when === 'date') schedule = date ? whenPatch({ type: 'date', date, end: until || null }, today) : {};
     else if (when) schedule = whenPatch({ type: when as 'today' | 'evening' | 'anytime' | 'someday' }, today);
     const task = await createTask({
       ...schedule,
@@ -140,6 +141,7 @@ function QuickEntry() {
             </select>
           </label>
           {when === 'date' && <label>Date<input type="date" min={today} value={date} onChange={(e) => setDate(e.target.value)} /></label>}
+          {when === 'date' && <label>End date (optional)<input type="date" min={date || today} value={until} onChange={(e) => setUntil(e.target.value)} /></label>}
           <label>Deadline<input type="date" value={deadline} onChange={(e) => setDeadline(e.target.value)} /></label>
         </div>
         <div className="tag-bar">
