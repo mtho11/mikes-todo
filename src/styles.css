@@ -161,6 +161,19 @@ h2 .link { color: inherit; font-weight: 700; }
 .month-bar.from-before { margin-left: 0; border-top-left-radius: 0; border-bottom-left-radius: 0; }
 .month-bar.goes-on { margin-right: 0; border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .month-bar.current { background: var(--blue); }
+.timeline { margin-bottom: 26px; }
+.timeline h2 { margin-top: 0; }
+.timeline-row { display: grid; grid-template-columns: minmax(0, 200px) 1fr; gap: 12px; align-items: center; width: 100%; padding: 3px 8px; border-radius: 6px; text-align: left; }
+button.timeline-row:hover { background: var(--hover); }
+button.timeline-row.current { background: var(--select); }
+.timeline-label { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; min-width: 0; }
+.timeline-title { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.timeline-label .meta { flex: none; }
+.timeline-track { position: relative; display: block; height: 14px; }
+.timeline-scale { font-size: 11px; color: var(--muted); }
+.timeline-scale .timeline-track > span { position: absolute; top: 0; white-space: nowrap; }
+.timeline-bar { position: absolute; top: 2px; height: 10px; min-width: 6px; border-radius: 5px; background: var(--moon); }
+.timeline-bar.goes-on { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 .event-row { width: 100%; text-align: left; }
 .event-dates { display: flex; flex-wrap: wrap; gap: 14px; margin-bottom: 10px; font-size: 13px; color: var(--muted); }
 .event-dates input { color: var(--text); border: 1px solid var(--line); border-radius: 6px; padding: 2px 6px; margin-left: 4px; }

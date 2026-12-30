@@ -10,6 +10,7 @@ import { attach, AttachButton, Attachments, DropZone } from './Attachments';
 import { Empty } from './common';
 import { MonthView } from './MonthView';
 import { MarkdownToggle, Notes } from './Notes';
+import { Timeline } from './Timeline';
 
 export function eventDates(e: CalendarEvent, today: DateStr): string {
   const end = endOf(e);
@@ -31,6 +32,7 @@ export function Events() {
   const open = live.find((e) => e.id === openId);
   return (
     <>
+      <Timeline events={live} today={today} />
       <MonthView events={live} today={today} />
       {open && <EventCard key={open.id} event={open} />}
       {!live.length && <Empty>No events yet. Click a day, or press N, to add one.</Empty>}

@@ -4,6 +4,7 @@ import { addAttachments } from '../db/attachments';
 import { exportBackup, importBackup, parseBackup } from '../db/backup';
 import { db } from '../db/db';
 import { clearHistory, undo } from '../db/history';
+import { timeline } from '../domain/timeline';
 import { weekBars } from '../domain/weeks';
 
 const dates = async (id: string) => { const e = (await db.events.get(id))!; return [e.startDate, e.endDate]; };
@@ -74,5 +75,31 @@ describe('month calendar', () => {
       ['mid', 1, 6, 1, false, true],
       ['later', 4, 4, 0, false, false],
     ]);
+  });
+});
+
+describe('timeline', () => {
+  const event = (id: string, startDate: string, endDate: string | null = null) =>
+    ({ id, title: id, notes: '', startDate, endDate, trashedAt: null, createdAt: 0 });
+
+  it('shows what is running or coming, soonest first', () => {
+    const t = timeline([
+      event('far', '2026-07-01'),
+      event('next', '2026-03-13', '2026-03-15'),
+      event('over', '2026-03-01', '2026-03-09'),
+      event('running', '2026-03-05', '2026-03-10'),
+    ], '2026-03-10');
+    expect(t.spans.map((s) => [s.event.id, s.start, s.end, s.goesOn])).toEqual([
+      ['running', 0, 1, false],
+      ['next', 3, 6, false],
+    ]);
+    expect(t.days).toBe(14);
+  });
+
+  it('stops at 90 days and counts what does not fit', () => {
+    const long = timeline([event('long', '2026-03-10', '2026-12-01')], '2026-03-10');
+    expect([long.days, long.spans[0].goesOn]).toEqual([90, true]);
+    const many = timeline(Array.from({ length: 10 }, (_, i) => event(`e${i}`, '2026-03-12')), '2026-03-10');
+    expect([many.spans.length, many.more]).toEqual([8, 2]);
   });
 });

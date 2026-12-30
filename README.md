@@ -63,7 +63,8 @@ never touch your real list. `npm test` runs the tests.
   it to another day in Upcoming moves the whole range.
 - **Events** are dated notes, not to-dos: a title, a first and last day, notes and attachments. They are
   shown as bars on a month calendar and listed under Now, Upcoming and Past. Click a bar to open the
-  event, or a day to add one. Events do not appear in Today.
+  event, or a day to add one. A timeline above the calendar
+  shows what is happening now and starts in the next 90 days. Events do not appear in Today.
 - Reorder checklist items with <kbd>⌥↑</kbd> / <kbd>⌥↓</kbd>, and headings with their arrow buttons.
 - Not included: natural-language dates, two-way sync, a phone layout, calendar events, and a system-wide
   Quick Entry hotkey.
