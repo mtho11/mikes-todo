@@ -1,7 +1,7 @@
 import { db } from './db';
 import type { ID, Rows } from './schema';
 
-export const TABLES = ['tasks', 'projects', 'areas', 'headings', 'tags', 'rules', 'attachments'] as const;
+export const TABLES = ['tasks', 'projects', 'areas', 'headings', 'tags', 'rules', 'attachments', 'events'] as const;
 export type TableName = (typeof TABLES)[number];
 
 interface Change {

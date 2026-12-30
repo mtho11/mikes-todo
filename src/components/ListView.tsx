@@ -1,11 +1,12 @@
 import { format } from 'date-fns';
-import { Archive, BookCheck, CalendarDays, Inbox, Layers, Moon, Repeat, Star, Trash2 } from 'lucide-react';
-import { emptyTrash, moveTasks, restoreProject, setWhen } from '../db/actions';
+import { Archive, BookCheck, CalendarDays, CalendarRange, Inbox, Layers, Moon, Repeat, Star, Trash2 } from 'lucide-react';
+import { emptyTrash, moveTasks, restoreEvent, restoreProject, setWhen } from '../db/actions';
 import type { Project, Task } from '../db/schema';
 import { dayLabel, fromStr, plusDays } from '../domain/dates';
 import { inList, upcomingDate, type ListName } from '../domain/lists';
 import { useData, usePlaced } from '../state/data';
 import { ask, navigate, openPicker, useUI } from '../state/ui';
+import { Events, eventDates } from './Events';
 import { Empty, ProgressCircle } from './common';
 import { TaskSection } from './sections';
 import { TagBar, filterByTag } from './TagBar';
@@ -14,6 +15,7 @@ export const LIST_META: Record<ListName, { title: string; icon: typeof Star; col
   inbox: { title: 'Inbox', icon: Inbox, color: 'var(--blue)' },
   today: { title: 'Today', icon: Star, color: 'var(--yellow)' },
   upcoming: { title: 'Upcoming', icon: CalendarDays, color: 'var(--red)' },
+  events: { title: 'Events', icon: CalendarRange, color: 'var(--moon)' },
   anytime: { title: 'Anytime', icon: Layers, color: 'var(--teal)' },
   someday: { title: 'Someday', icon: Archive, color: 'var(--tan)' },
   logbook: { title: 'Logbook', icon: BookCheck, color: 'var(--green)' },
@@ -48,6 +50,7 @@ export function ListView({ list }: { list: ListName }) {
       {list === 'inbox' && <Plain id="inbox" tasks={shown} accept={(ids) => moveTasks(ids, { type: 'inbox' })} empty="Your Inbox is empty." />}
       {list === 'today' && <Today tasks={shown} />}
       {list === 'upcoming' && <Upcoming tasks={shown} />}
+      {list === 'events' && <Events />}
       {list === 'anytime' && <Anytime tasks={shown} />}
       {list === 'someday' && <Someday tasks={shown} />}
       {list === 'logbook' && <Logbook tasks={shown} />}
@@ -211,10 +214,11 @@ function Logbook({ tasks }: { tasks: Task[] }) {
 }
 
 function Trash({ tasks }: { tasks: Task[] }) {
-  const { projects } = useData();
+  const { projects, events, today } = useData();
+  const goneEvents = events.filter((e) => e.trashedAt != null);
   const gone = projects.filter((p) => p.trashedAt != null);
   const sorted = [...tasks].sort((a, b) => (b.trashedAt ?? 0) - (a.trashedAt ?? 0));
-  const empty = !tasks.length && !gone.length;
+  const empty = !tasks.length && !gone.length && !goneEvents.length;
 
   async function onEmpty() {
     if (await ask('Empty the Trash?', 'This permanently deletes everything in it. It cannot be undone.', 'Empty Trash')) await emptyTrash();
@@ -228,6 +232,14 @@ function Trash({ tasks }: { tasks: Task[] }) {
           <ProgressCircle project={p} />
           <span className="row-main row-title">{p.title || 'New Project'}</span>
           <button className="btn small" onClick={() => restoreProject(p.id)}>Restore</button>
+        </div>
+      ))}
+      {goneEvents.map((e) => (
+        <div key={e.id} className="row">
+          <CalendarRange size={14} className="meta" />
+          <span className="row-main row-title">{e.title || 'New Event'}</span>
+          <span className="meta">{eventDates(e, today)}</span>
+          <button className="btn small" onClick={() => restoreEvent(e.id)}>Restore</button>
         </div>
       ))}
       <TaskSection section={{ id: 'trash', tasks: sorted }} show={{ showParent: true }} extra={empty && <Empty>The Trash is empty.</Empty>} />

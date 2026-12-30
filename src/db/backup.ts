@@ -51,6 +51,10 @@ const SHAPES: Record<TableName, Shape> = {
     }),
   },
   attachments: { id: str, ownerId: str, fileId: str, name: str, type: str, size: num, createdAt: num },
+  events: {
+    id: str, title: str, notes: str, markdown: optional(bool), startDate: date, endDate: nullable(date),
+    trashedAt: nullable(num), createdAt: num,
+  },
 };
 
 export type Backup = Record<TableName, Record<string, unknown>[]>;
@@ -78,8 +82,8 @@ const fromBase64 = (text: string): ArrayBuffer => Uint8Array.from(atob(text), (c
 export async function backupText(data: Backup): Promise<string> {
   const ids = [...new Set(data.attachments.map((a) => a.fileId as string))];
   const files = (await db.files.bulkGet(ids)).flatMap((f) => (f ? [{ id: f.id, data: toBase64(f.bytes) }] : []));
-  // Version 2 only when there are files, so an older copy of the app refuses rather than drops them.
-  const version = files.length ? 2 : 1;
+  // Raised only when the file holds something, so an older copy of the app refuses rather than drops it.
+  const version = data.events.length ? 3 : files.length ? 2 : 1;
   return JSON.stringify(
     { app: 'mikes-todo', version, exportedAt: new Date().toISOString(), data: { ...data, files } },
     null,
@@ -100,13 +104,14 @@ export function parseBackup(text: string): Restore {
     throw new Error('That file is not valid JSON.');
   }
   if (file?.app !== 'mikes-todo' || !file.data) throw new Error('That is not a mikes-todo backup.');
-  if (file.version !== 1 && file.version !== 2) throw new Error('That backup was made by a newer version of mikes-todo.');
+  if (file.version !== 1 && file.version !== 2 && file.version !== 3) throw new Error('That backup was made by a newer version of mikes-todo.');
 
   const damaged = (table: string) => new Error(`The backup is damaged: "${table}" has missing or invalid entries.`);
   const backup = {} as Restore;
   for (const table of TABLES) {
-    // Backups made before attachments existed have none.
-    const rows = file.data[table] ?? (table === 'attachments' && file.version === 1 ? [] : undefined);
+    // Backups made before attachments or events existed have none.
+    const added = (table === 'attachments' && file.version === 1) || (table === 'events' && file.version !== 3);
+    const rows = file.data[table] ?? (added ? [] : undefined);
     if (!Array.isArray(rows) || !rows.every(shape(SHAPES[table]))) throw damaged(table);
     backup[table] = rows as Record<string, unknown>[];
   }

@@ -20,7 +20,7 @@ export interface Toast {
   taskId?: ID;
 }
 
-const LISTS: ListName[] = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook', 'trash'];
+const LISTS: ListName[] = ['inbox', 'today', 'upcoming', 'events', 'anytime', 'someday', 'logbook', 'trash'];
 
 export function parseHash(hash: string): View {
   const [type, id] = hash.replace(/^#\/?/, '').split('/');
@@ -32,6 +32,7 @@ interface State {
   view: View;
   selected: ID[];
   openId: ID | null;
+  openEventId: ID | null;
   /** The open to-do as it was when opened, so editing doesn't make it jump lists. */
   pinned: Task | null;
   lingering: ReadonlySet<ID>;
@@ -46,6 +47,7 @@ export const useUI = create<State>(() => ({
   view: parseHash(location.hash),
   selected: [],
   openId: null,
+  openEventId: null,
   pinned: null,
   lingering: new Set<ID>(),
   tagFilter: null,
@@ -59,7 +61,7 @@ const set = useUI.setState;
 const get = useUI.getState;
 
 export function showView(view: View) {
-  set({ view, selected: [], openId: null, pinned: null, lingering: new Set(), tagFilter: null, picker: null });
+  set({ view, selected: [], openId: null, openEventId: null, pinned: null, lingering: new Set(), tagFilter: null, picker: null });
 }
 
 export function navigate(view: View) {
@@ -69,7 +71,8 @@ export function navigate(view: View) {
 }
 
 export const open = (task: Task) => set({ openId: task.id, pinned: task, selected: [task.id] });
-export const close = () => set({ openId: null, pinned: null });
+export const close = () => set({ openId: null, pinned: null, openEventId: null });
+export const openEvent = (id: ID) => set({ openEventId: id, openId: null, pinned: null, selected: [] });
 export const select = (ids: ID[]) => set({ selected: ids });
 export const openDialog = (dialog: DialogName) => set({ dialog, picker: null });
 export const closeDialog = () => set({ dialog: null });

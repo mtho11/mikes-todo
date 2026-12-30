@@ -9,7 +9,7 @@ import {
   changeStatus, close, closeDialog, closePicker, navigate, open, openDialog, openPicker, select, useUI, type PickerKind,
 } from '../state/ui';
 
-const LIST_KEYS: ListName[] = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook', 'trash'];
+const LIST_KEYS: ListName[] = ['inbox', 'today', 'upcoming', 'anytime', 'someday', 'logbook', 'trash', 'events'];
 
 const targets = () => {
   const { openId, selected } = useUI.getState();
@@ -64,7 +64,7 @@ function handle(e: KeyboardEvent) {
 
   if (e.key === 'Escape') {
     if (typing) el.blur();
-    if (s.openId) close();
+    if (s.openId || s.openEventId) close();
     else select([]);
     return;
   }

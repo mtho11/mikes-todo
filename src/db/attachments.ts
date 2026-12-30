@@ -22,7 +22,7 @@ export async function addAttachments(ownerId: ID, files: File[]): Promise<string
   }
   if (rows.length) {
     await mutate((tx) => {
-      if (!tx.get('tasks', ownerId) && !tx.get('projects', ownerId)) return;
+      if (!tx.get('tasks', ownerId) && !tx.get('projects', ownerId) && !tx.get('events', ownerId)) return;
       for (const row of rows) tx.put('attachments', row);
     });
   }

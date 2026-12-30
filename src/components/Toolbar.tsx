@@ -12,7 +12,9 @@ export function Toolbar() {
 
   return (
     <div className="toolbar">
-      <button className="tool" onClick={() => newTodo()} title="New to-do (N)"><Plus size={18} /> New To-Do</button>
+      <button className="tool" onClick={() => newTodo()} title={view.type === 'events' ? 'New event (N)' : 'New to-do (N)'}>
+        <Plus size={18} /> {view.type === 'events' ? 'New Event' : 'New To-Do'}
+      </button>
       {view.type === 'project' && (
         <button className="tool" onClick={() => createHeading(view.id)} title="New heading"><Heading size={16} /></button>
       )}

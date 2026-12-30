@@ -37,6 +37,7 @@ export function Sidebar() {
         <div className="gap" />
         <ListItem list="today" />
         <ListItem list="upcoming" />
+        <ListItem list="events" />
         <ListItem list="anytime" />
         <ListItem list="someday" />
         <div className="gap" />

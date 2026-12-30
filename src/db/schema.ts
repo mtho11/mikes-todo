@@ -126,7 +126,21 @@ export interface StoredFile {
   bytes: ArrayBuffer;
 }
 
+/** A dated note: something that happens from one day to another. Not a to-do. */
+export interface CalendarEvent {
+  id: ID;
+  title: string;
+  notes: string;
+  markdown?: boolean;
+  startDate: DateStr;
+  /** The last day, when it lasts more than one. Read it with `endOf`. */
+  endDate: DateStr | null;
+  trashedAt: number | null;
+  createdAt: number;
+}
+
 export interface Rows {
+  events: CalendarEvent;
   attachments: Attachment;
   tasks: Task;
   projects: Project;

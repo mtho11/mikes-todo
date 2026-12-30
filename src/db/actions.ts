@@ -2,7 +2,7 @@ import { daysBetween, endOf, plusDays, todayStr } from '../domain/dates';
 import { afterCompletion, nextOccurrence } from '../domain/repeat';
 import { clearHistory, forget, mutate, type Tx } from './history';
 import type {
-  Area, DateStr, Heading, ID, Project, RepeatConfig, RepeatRule, Status, Tag, Task, TaskTemplate,
+  Area, CalendarEvent, DateStr, Heading, ID, Project, RepeatConfig, RepeatRule, Status, Tag, Task, TaskTemplate,
 } from './schema';
 
 export const newId = () => crypto.randomUUID();
@@ -33,7 +33,7 @@ function copyAttachments(tx: Tx, from: ID, to: ID) {
 /** Forget the attachments of to-dos and projects that no longer exist. */
 function dropOrphans(tx: Tx) {
   for (const a of tx.all('attachments'))
-    if (!tx.get('tasks', a.ownerId) && !tx.get('projects', a.ownerId)) tx.delete('attachments', a.id);
+    if (!tx.get('tasks', a.ownerId) && !tx.get('projects', a.ownerId) && !tx.get('events', a.ownerId)) tx.delete('attachments', a.id);
 }
 
 function patchTasks(tx: Tx, ids: ID[], patch: (t: Task) => Partial<Task>) {
@@ -225,6 +225,7 @@ export async function emptyTrash() {
     for (const h of tx.all('headings')) if (gone.has(h.projectId)) tx.delete('headings', h.id);
     for (const t of tx.all('tasks'))
       if (t.trashedAt != null || (t.projectId && gone.has(t.projectId))) tx.delete('tasks', t.id);
+    for (const e of tx.all('events')) if (e.trashedAt != null) tx.delete('events', e.id);
     dropOrphans(tx);
     const used = new Set((tx.all('tasks')).map((t) => t.repeatId));
     for (const r of tx.all('rules'))
@@ -405,4 +406,46 @@ export function runRepeats(today = todayStr()) {
       tx.put('rules', { ...rule, template, nextDate: nextOccurrence(rule, date) });
     }
   }, { record: false });
+}
+
+// Events
+
+export async function createEvent(fields: Partial<CalendarEvent> = {}): Promise<CalendarEvent> {
+  const event: CalendarEvent = {
+    id: newId(), title: '', notes: '', startDate: todayStr(), endDate: null, trashedAt: null, createdAt: Date.now(),
+    ...fields,
+  };
+  await mutate((tx) => tx.put('events', event));
+  return event;
+}
+
+export function updateEvent(id: ID, patch: Partial<CalendarEvent>, key?: string) {
+  return mutate((tx) => tx.patch('events', id, patch), { key });
+}
+
+/** Set the first and last day. Moving the first day past the last keeps the length. */
+export function setEventDates(id: ID, change: { startDate: DateStr } | { endDate: DateStr | null }) {
+  return mutate((tx) => {
+    const event = tx.get('events', id);
+    if (!event) return;
+    const end = endOf(event);
+    let { startDate, endDate } = { ...event, endDate: end, ...change };
+    if ('startDate' in change && end && endDate! <= startDate)
+      endDate = plusDays(startDate, daysBetween(event.startDate, end));
+    tx.put('events', { ...event, startDate, endDate: endDate && endDate > startDate ? endDate : null });
+  });
+}
+
+export const trashEvent = (id: ID) => updateEvent(id, { trashedAt: Date.now() });
+export const restoreEvent = (id: ID) => updateEvent(id, { trashedAt: null });
+
+/** Remove an event that was opened and left completely empty. */
+export async function discardEventIfEmpty(id: ID) {
+  const removed = await mutate((tx) => {
+    const e = tx.get('events', id);
+    if (!e || e.title.trim() || e.notes.trim() || tx.all('attachments').some((a) => a.ownerId === id)) return false;
+    tx.delete('events', id);
+    return true;
+  }, { record: false });
+  if (removed) forget(id);
 }

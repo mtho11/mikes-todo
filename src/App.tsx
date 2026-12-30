@@ -45,7 +45,7 @@ export function App() {
 
   // Clicking empty space closes the open card and clears the selection.
   function onBackground(e: MouseEvent) {
-    if ((e.target as HTMLElement).closest('[data-task-id], button, input, textarea, select, a, label, dialog, .attachments, .markdown')) return;
+    if ((e.target as HTMLElement).closest('[data-task-id], [data-event-id], button, input, textarea, select, a, label, dialog, .attachments, .markdown')) return;
     close();
     select([]);
   }

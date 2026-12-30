@@ -8,7 +8,7 @@ import type { ListName } from '../domain/lists';
 import { useDraft } from '../hooks/useDraft';
 import { useData } from '../state/data';
 import {
-  ask, close, closeDialog, dismissToast, navigate, open, setTagFilter, toast, useUI,
+  ask, close, closeDialog, dismissToast, navigate, open, openEvent, setTagFilter, toast, useUI,
 } from '../state/ui';
 import { attach, AttachButton, formatSize } from './Attachments';
 import { download } from './download';
@@ -164,7 +164,7 @@ function QuickEntry() {
 interface Hit { key: string; title: string; hint: string; go: () => void }
 
 function QuickFind() {
-  const { tasks, projects, areas, tags, projectMap, areaMap, attachments } = useData();
+  const { tasks, projects, areas, tags, projectMap, areaMap, attachments, events } = useData();
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -184,6 +184,11 @@ function QuickFind() {
       ...tags.filter((t) => has(t.title)).map((t) => ({
         key: t.id, title: t.title, hint: 'Tag', go: () => { navigate({ type: 'anytime' }); setTagFilter(t.id); },
       })),
+      ...events
+        .filter((e) => !e.trashedAt && (has(e.title) || has(e.notes) || attachments.get(e.id)?.some((a) => has(a.name))))
+        .map((e) => ({
+          key: e.id, title: e.title || 'New Event', hint: 'Event', go: () => { navigate({ type: 'events' }); openEvent(e.id); },
+        })),
       ...tasks
         .filter((t) => !t.trashedAt && (has(t.title) || has(t.notes) || t.checklist.some((c) => has(c.title))
           || attachments.get(t.id)?.some((a) => has(a.name))))
@@ -206,7 +211,7 @@ function QuickFind() {
         })),
     ];
     return found.slice(0, 50);
-  }, [query, tasks, projects, areas, tags, projectMap, areaMap, attachments]);
+  }, [query, tasks, projects, areas, tags, projectMap, areaMap, attachments, events]);
 
   useEffect(() => {
     listRef.current?.children[index]?.scrollIntoView({ block: 'nearest' });
@@ -336,7 +341,7 @@ export const SHORTCUTS: [string, string][] = [
   ['N or Space', 'New to-do'], ['Q', 'Quick Entry'], ['⌘F or /', 'Quick Find'], ['↑ ↓', 'Select (⇧ to extend)'],
   ['Return', 'Open'], ['Esc', 'Close'], ['⌘K', 'Complete'], ['⌥⌘K', 'Cancel'], ['⌘S', 'When'], ['T', 'Move to Today'],
   ['E', 'This Evening'], ['⇧⌘D', 'Deadline'], ['⇧⌘M', 'Move'], ['G', 'Tags'], ['⌘D', 'Duplicate'], ['⌫', 'Delete'],
-  ['⌘A', 'Select all'], ['⌘Z / ⇧⌘Z', 'Undo / Redo'], ['1 – 7', 'Inbox … Trash'], ['?', 'This list'],
+  ['⌘A', 'Select all'], ['⌘Z / ⇧⌘Z', 'Undo / Redo'], ['1 – 7', 'Inbox … Trash'], ['8', 'Events'], ['?', 'This list'],
 ];
 
 function Shortcuts() {

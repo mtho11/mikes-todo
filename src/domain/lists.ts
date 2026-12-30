@@ -1,6 +1,6 @@
 import type { DateStr, ID, Project, Task } from '../db/schema';
 
-export type ListName = 'inbox' | 'today' | 'upcoming' | 'anytime' | 'someday' | 'logbook' | 'trash';
+export type ListName = 'inbox' | 'today' | 'upcoming' | 'events' | 'anytime' | 'someday' | 'logbook' | 'trash';
 
 export interface Ctx {
   today: DateStr;
@@ -27,6 +27,8 @@ export function upcomingDate(t: Task, today: DateStr): DateStr | null {
 }
 
 export function inList(list: ListName, t: Task, ctx: Ctx): boolean {
+  // Events are not to-dos.
+  if (list === 'events') return false;
   if (list === 'trash') return t.trashedAt != null;
   if (list === 'logbook')
     return t.status !== 'open' && t.trashedAt == null && projectOf(t, ctx)?.trashedAt == null;

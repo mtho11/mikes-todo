@@ -1,11 +1,12 @@
-import { createTask, whenPatch } from '../db/actions';
+import { createEvent, createTask, whenPatch } from '../db/actions';
 import { db } from '../db/db';
 import type { Task } from '../db/schema';
 import { plusDays, todayStr } from '../domain/dates';
-import { navigate, open, useUI } from '../state/ui';
+import { navigate, open, openEvent, useUI } from '../state/ui';
 
-/** A new to-do that belongs to whatever you're looking at. */
+/** A new to-do that belongs to whatever you're looking at; in Events, a new event. */
 export async function newTodo() {
+  if (useUI.getState().view.type === 'events') return openEvent((await createEvent()).id);
   if (['logbook', 'trash'].includes(useUI.getState().view.type)) navigate({ type: 'inbox' });
   const { view, tagFilter, selected } = useUI.getState();
   const today = todayStr();
