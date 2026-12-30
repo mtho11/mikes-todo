@@ -1,4 +1,4 @@
-import { Archive, Box, Check, Inbox, Layers, Moon, Star } from 'lucide-react';
+import { Archive, Box, Check, Circle, Inbox, Layers, Moon, Star } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
   completeProject, createTag, duplicateTasks, moveTasks, restoreTasks, setDeadline, setReminder, setRepeat,
@@ -6,12 +6,14 @@ import {
 } from '../db/actions';
 import type { RepeatConfig, RepeatUnit } from '../db/schema';
 import { dayLabel, endOf, fromStr } from '../domain/dates';
+import { STATUSES, statusOf, type TaskStatus } from '../domain/status';
 import { askForNotifications } from '../hooks/useReminders';
 import { useData } from '../state/data';
-import { changeStatus, close, closePicker, openPicker, useUI, type Picker } from '../state/ui';
+import { changeStatus, chooseStatus, close, closePicker, openPicker, useUI, type Picker } from '../state/ui';
 import { Calendar } from './Calendar';
 import { confirmTrashProject } from './ProjectView';
 import { ProgressCircle } from './common';
+import { STATUS_META, StatusIcon } from './status';
 
 export function PickerHost() {
   const picker = useUI((s) => s.picker);
@@ -38,6 +40,7 @@ function Popover({ picker }: { picker: Picker }) {
   const content = {
     when: <WhenPicker picker={picker} />,
     deadline: <DeadlinePicker picker={picker} />,
+    status: <StatusPicker picker={picker} />,
     tags: <TagPicker picker={picker} />,
     move: <MovePicker picker={picker} />,
     repeat: <RepeatPicker picker={picker} />,
@@ -148,6 +151,25 @@ function DeadlinePicker({ picker }: { picker: Picker }) {
       <div className="pop-title">Deadline</div>
       <Calendar value={item?.deadline ?? null} today={today} onPick={apply} />
       {item?.deadline && <Item onClick={() => apply(null)}>Remove deadline</Item>}
+    </>
+  );
+}
+
+function StatusPicker({ picker }: { picker: Picker }) {
+  const { taskMap } = useData();
+  const tasks = picker.ids.flatMap((id) => taskMap.get(id) ?? []);
+  const every = (value: TaskStatus | null) => tasks.every((t) => statusOf(t) === value);
+  const apply = (value: TaskStatus | null) => {
+    void chooseStatus(picker.ids, value);
+    closePicker();
+  };
+  return (
+    <>
+      <div className="pop-title">Status</div>
+      {STATUSES.map((s) => (
+        <Item key={s} icon={<StatusIcon status={s} size={15} />} on={every(s)} onClick={() => apply(s)}>{STATUS_META[s].label}</Item>
+      ))}
+      <Item icon={<Circle size={15} />} on={every(null)} onClick={() => apply(null)}>No status</Item>
     </>
   );
 }
@@ -314,6 +336,7 @@ function Menu({ picker }: { picker: Picker }) {
     <>
       <Item onClick={go('when')}>When…</Item>
       <Item onClick={go('move')}>Move…</Item>
+      <Item onClick={go('status')}>Status…</Item>
       <Item onClick={go('tags')}>Tags…</Item>
       <Item onClick={go('deadline')}>Deadline…</Item>
       {picker.ids.length === 1 && <Item onClick={go('repeat')}>Repeat…</Item>}

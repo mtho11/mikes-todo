@@ -1,15 +1,17 @@
-import { Bell, CalendarDays, Circle, CircleCheck, Flag, FolderInput, ListChecks, Repeat, Tag, Trash2, X } from 'lucide-react';
+import { Bell, CalendarDays, Circle, CircleCheck, CircleDot, Flag, FolderInput, ListChecks, Repeat, Tag, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { discardIfEmpty, newId, trashTasks, updateTask } from '../db/actions';
 import type { ChecklistItem, Task } from '../db/schema';
 import { dayLabel, deadlineLabel, endOf, spanLabel } from '../domain/dates';
 import { describeRepeat } from '../domain/repeat';
+import { statusOf } from '../domain/status';
 import { useDraft } from '../hooks/useDraft';
 import { useData } from '../state/data';
 import { changeStatus, close, openPicker, useUI, type PickerKind } from '../state/ui';
 import { attach, AttachButton, Attachments, DropZone } from './Attachments';
 import { Checkbox } from './common';
 import { MarkdownToggle, Notes } from './Notes';
+import { STATUS_META, StatusIcon } from './status';
 
 function Checklist({ task, adding }: { task: Task; adding: number }) {
   const [items, setItems, flush] = useDraft<ChecklistItem[]>(task.checklist, (v) =>
@@ -113,6 +115,7 @@ function Card({ task, today, tagNames, rule }: {
 
   const pick = (kind: PickerKind) => (e: React.MouseEvent) => openPicker(kind, [task.id], e.currentTarget);
   const end = endOf(task);
+  const progress = statusOf(task);
   const whenText = end
     ? spanLabel(task.startDate!, end, today)
     : task.startDate
@@ -153,6 +156,7 @@ function Card({ task, today, tagNames, rule }: {
           <Checklist task={task} adding={adding} />
           <div className="card-foot">
             <div className="card-chips">
+              {progress && <button className="pill" onClick={pick('status')}><StatusIcon status={progress} /> {STATUS_META[progress].label}</button>}
               {whenText && <button className="pill" onClick={pick('when')}><CalendarDays size={13} /> {whenText}</button>}
               {task.reminder && <button className="pill" onClick={pick('when')}><Bell size={13} /> {task.reminder}</button>}
               {task.deadline && (
@@ -167,6 +171,7 @@ function Card({ task, today, tagNames, rule }: {
               <MarkdownToggle on={!!task.markdown} onChange={(markdown) => updateTask(task.id, { markdown })} />
               <AttachButton onFiles={(files) => void attach(task.id, files)} />
               <button className="icon-btn" title="When (⌘S)" onClick={pick('when')}><CalendarDays size={16} /></button>
+              <button className="icon-btn" title="Status" onClick={pick('status')}><CircleDot size={16} /></button>
               <button className="icon-btn" title="Tags" onClick={pick('tags')}><Tag size={16} /></button>
               <button className="icon-btn" title="Add checklist item" onClick={() => setAdding((n) => n + 1)}><ListChecks size={16} /></button>
               <button className="icon-btn" title="Deadline (⇧⌘D)" onClick={pick('deadline')}><Flag size={16} /></button>

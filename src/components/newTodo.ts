@@ -8,7 +8,7 @@ import { navigate, open, openEvent, useUI } from '../state/ui';
 export async function newTodo() {
   if (useUI.getState().view.type === 'events') return openEvent((await createEvent()).id);
   if (['logbook', 'trash'].includes(useUI.getState().view.type)) navigate({ type: 'inbox' });
-  const { view, tagFilter, selected } = useUI.getState();
+  const { view, tagFilter, statusFilter, selected } = useUI.getState();
   const today = todayStr();
   let fields: Partial<Task> = {};
 
@@ -21,5 +21,7 @@ export async function newTodo() {
     fields = { projectId: view.id, headingId: near?.projectId === view.id ? near.headingId : null };
   }
   if (tagFilter) fields.tagIds = [tagFilter];
+  if (statusFilter === 'done') useUI.setState({ statusFilter: null });
+  else if (statusFilter) fields.progress = statusFilter;
   open(await createTask(fields));
 }

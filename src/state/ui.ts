@@ -1,10 +1,11 @@
 import { create } from 'zustand';
-import { setStatus } from '../db/actions';
+import { setProgress, setStatus } from '../db/actions';
 import type { ID, Status, Task } from '../db/schema';
 import type { ListName } from '../domain/lists';
+import type { TaskStatus } from '../domain/status';
 
 export type View = { type: ListName } | { type: 'project' | 'area'; id: ID };
-export type PickerKind = 'when' | 'deadline' | 'tags' | 'move' | 'repeat' | 'menu';
+export type PickerKind = 'when' | 'deadline' | 'status' | 'tags' | 'move' | 'repeat' | 'menu';
 export interface Picker {
   kind: PickerKind;
   target: 'tasks' | 'project';
@@ -37,6 +38,7 @@ interface State {
   pinned: Task | null;
   lingering: ReadonlySet<ID>;
   tagFilter: ID | null;
+  statusFilter: TaskStatus | null;
   picker: Picker | null;
   dialog: DialogName | null;
   toasts: Toast[];
@@ -51,6 +53,7 @@ export const useUI = create<State>(() => ({
   pinned: null,
   lingering: new Set<ID>(),
   tagFilter: null,
+  statusFilter: null,
   picker: null,
   dialog: null,
   toasts: [],
@@ -61,7 +64,7 @@ const set = useUI.setState;
 const get = useUI.getState;
 
 export function showView(view: View) {
-  set({ view, selected: [], openId: null, openEventId: null, pinned: null, lingering: new Set(), tagFilter: null, picker: null });
+  set({ view, selected: [], openId: null, openEventId: null, pinned: null, lingering: new Set(), tagFilter: null, statusFilter: null, picker: null });
 }
 
 export function navigate(view: View) {
@@ -78,6 +81,15 @@ export const openDialog = (dialog: DialogName) => set({ dialog, picker: null });
 export const closeDialog = () => set({ dialog: null });
 export const closePicker = () => set({ picker: null });
 export const setTagFilter = (tagFilter: ID | null) => set({ tagFilter, selected: [] });
+
+export const setStatusFilter = (statusFilter: TaskStatus | null) => set({ statusFilter, selected: [] });
+
+/** Pick from the Status field. "Done" completes; anything else reopens. */
+export async function chooseStatus(ids: ID[], value: TaskStatus | null) {
+  if (value === 'done') return changeStatus(ids, 'completed');
+  await setProgress(ids, value);
+  await changeStatus(ids, 'open');
+}
 
 export function openPicker(kind: PickerKind, ids: ID[], anchor: Element | { x: number; y: number }, target: Picker['target'] = 'tasks') {
   if (!ids.length) return;

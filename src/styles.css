@@ -191,7 +191,13 @@ button.timeline-row.current { background: var(--select); }
 .heading-input { flex: 1; min-width: 0; font-weight: 700; color: var(--blue); }
 .add-heading, .logged-toggle { display: block; margin-top: 18px; font-size: 13px; }
 
-.tag-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 10px; }
+.filters { margin: 0 0 10px; }
+.status-icon { flex: none; }
+.status-icon.in-progress { color: var(--blue); }
+.status-icon.priority { color: var(--red); }
+.status-icon.done { color: var(--green); }
+.tag-filter .status-icon { vertical-align: -2px; }
+.tag-bar { display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 4px; }
 .tag-filter { border-radius: 10px; padding: 1px 10px; font-size: 12px; color: var(--muted); }
 .tag-filter.on { background: var(--muted); color: var(--bg); }
 

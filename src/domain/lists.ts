@@ -1,4 +1,5 @@
 import type { DateStr, ID, Project, Task } from '../db/schema';
+import { toStr } from './dates';
 
 export type ListName = 'inbox' | 'today' | 'upcoming' | 'events' | 'anytime' | 'someday' | 'logbook' | 'trash';
 
@@ -24,6 +25,17 @@ export function isDueToday(t: Pick<Task, 'startDate' | 'deadline'>, today: DateS
 export function upcomingDate(t: Task, today: DateStr): DateStr | null {
   if (t.startDate) return t.startDate > today ? t.startDate : null;
   return t.deadline && t.deadline > today ? t.deadline : null;
+}
+
+/**
+ * The completed to-dos a list would hold if they were still open, for filtering by Done.
+ * Today only counts what was finished today.
+ */
+export function doneInList(list: ListName, t: Task, ctx: Ctx): boolean {
+  if (t.status !== 'completed') return false;
+  if (list === 'logbook' || list === 'trash') return inList(list, t, ctx);
+  if (list === 'today' && (t.completedAt == null || toStr(new Date(t.completedAt)) !== ctx.today)) return false;
+  return inList(list, { ...t, status: 'open' }, ctx);
 }
 
 export function inList(list: ListName, t: Task, ctx: Ctx): boolean {

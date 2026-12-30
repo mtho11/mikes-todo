@@ -19,6 +19,7 @@ const shape = (s: Shape): Check => (v) =>
   !!v && typeof v === 'object' && Object.entries(s).every(([k, c]) => c((v as Record<string, unknown>)[k]));
 
 const status = oneOf('open', 'completed', 'canceled');
+const progress = oneOf('in-progress', 'priority');
 const checklist = list(shape({ id: str, title: str, done: bool }));
 const filing: Shape = { areaId: nullable(str), projectId: nullable(str), headingId: nullable(str) };
 const repeat: Shape = {
@@ -30,7 +31,7 @@ const repeat: Shape = {
 
 const SHAPES: Record<TableName, Shape> = {
   tasks: {
-    id: str, title: str, notes: str, markdown: optional(bool), status, completedAt: nullable(num), trashedAt: nullable(num),
+    id: str, title: str, notes: str, markdown: optional(bool), status, progress: optional(nullable(progress)), completedAt: nullable(num), trashedAt: nullable(num),
     bucket: oneOf('inbox', 'anytime', 'someday'), startDate: nullable(date), evening: bool, endDate: optional(nullable(date)), deadline: nullable(date),
     reminder: nullable(time), remindedAt: nullable(str), ...filing, tagIds: list(str), checklist,
     repeatId: nullable(str), spawnedFrom: nullable(str), order: num, todayOrder: num, createdAt: num,
@@ -46,7 +47,7 @@ const SHAPES: Record<TableName, Shape> = {
   rules: {
     id: str, ...repeat, anchor: date, nextDate: nullable(date),
     template: shape({
-      title: str, notes: str, markdown: optional(bool), ...filing, tagIds: list(str), checklist, evening: bool,
+      title: str, notes: str, markdown: optional(bool), progress: optional(nullable(progress)), ...filing, tagIds: list(str), checklist, evening: bool,
       reminder: nullable(time), deadlineOffset: nullable(num), endOffset: optional(nullable(num)),
     }),
   },

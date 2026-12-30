@@ -12,7 +12,7 @@ import { attach, AttachButton, Attachments, DropZone } from './Attachments';
 import { Empty, ProgressCircle } from './common';
 import { ProjectLink } from './ListView';
 import { TaskSection } from './sections';
-import { TagBar, filterByTag } from './TagBar';
+import { TagBar, useFilters } from './TagBar';
 import { MarkdownToggle, Notes } from './Notes';
 
 function TitleInput({ value, placeholder, onSave, className = 'title-input' }: {
@@ -36,15 +36,15 @@ function TitleInput({ value, placeholder, onSave, className = 'title-input' }: {
 export function ProjectView({ id }: { id: string }) {
   const { projectMap, headings, areaMap, tagMap, today } = useData();
   const { tasks, ctx } = usePlaced();
-  const tagFilter = useUI((s) => s.tagFilter);
+  const statusFilter = useUI((s) => s.statusFilter);
   const [showLogged, setShowLogged] = useState(false);
-  const project = projectMap.get(id);
-  if (!project || project.trashedAt != null) return <Empty>This project is in the Trash or no longer exists.</Empty>;
-
   const mine = tasks.filter((t) => t.projectId === id && t.trashedAt == null);
   const open = mine.filter((t) => t.status === 'open' || ctx.lingering?.has(t.id));
   const logged = mine.filter((t) => !open.includes(t)).sort((a, b) => (b.completedAt ?? 0) - (a.completedAt ?? 0));
-  const shown = filterByTag(open, tagFilter);
+  const { shown, all } = useFilters(open, logged.filter((t) => t.status === 'completed'));
+  const project = projectMap.get(id);
+  if (!project || project.trashedAt != null) return <Empty>This project is in the Trash or no longer exists.</Empty>;
+
   const own = headings.filter((h) => h.projectId === id);
   const done = project.status !== 'open';
 
@@ -109,7 +109,7 @@ export function ProjectView({ id }: { id: string }) {
         <MarkdownToggle on={!!project.markdown} onChange={(markdown) => updateProject(id, { markdown })} />
         <AttachButton size={14} onFiles={(files) => void attach(id, files)} />
       </DropZone>
-      <TagBar tasks={open} />
+      <TagBar tasks={all} />
 
       {section(null, shown.filter((t) => !own.some((h) => h.id === t.headingId)), undefined, !open.length && !own.length && !logged.length)}
       {own.map((h, i) =>
@@ -124,7 +124,7 @@ export function ProjectView({ id }: { id: string }) {
       )}
       <button className="link add-heading" onClick={() => createHeading(id)}>+ New Heading</button>
 
-      {logged.length > 0 && (
+      {logged.length > 0 && statusFilter !== 'done' && (
         <>
           <button className="link logged-toggle" onClick={() => setShowLogged(!showLogged)}>
             {showLogged ? 'Hide' : 'Show'} {logged.length} logged item{logged.length === 1 ? '' : 's'}
@@ -144,11 +144,12 @@ export async function confirmTrashProject(id: string) {
 export function AreaView({ id }: { id: string }) {
   const { areaMap, projects } = useData();
   const { tasks, ctx } = usePlaced();
-  const tagFilter = useUI((s) => s.tagFilter);
+  const own = tasks.filter((t) => t.areaId === id && t.trashedAt == null);
+  const mine = own.filter((t) => t.status === 'open' || ctx.lingering?.has(t.id));
+  const { shown, all } = useFilters(mine, own.filter((t) => t.status === 'completed'));
   const area = areaMap.get(id);
   if (!area) return <Empty>This area no longer exists.</Empty>;
 
-  const mine = tasks.filter((t) => t.areaId === id && t.trashedAt == null && (t.status === 'open' || ctx.lingering?.has(t.id)));
   const inside = projects.filter((p) => p.areaId === id && p.status === 'open' && p.trashedAt == null);
 
   async function remove() {
@@ -166,9 +167,9 @@ export function AreaView({ id }: { id: string }) {
         <button className="icon-btn" title="Delete area" onClick={remove}><Trash2 size={16} /></button>
       </header>
       {inside.map((p) => <ProjectLink key={p.id} project={p} note={p.bucket === 'someday' ? 'Someday' : undefined} />)}
-      <TagBar tasks={mine} />
+      <TagBar tasks={all} />
       <TaskSection
-        section={{ id: `area:${id}`, tasks: filterByTag(mine, tagFilter), order: 'order', accept: (ids) => moveTasks(ids, { type: 'area', id }) }}
+        section={{ id: `area:${id}`, tasks: shown, order: 'order', accept: (ids) => moveTasks(ids, { type: 'area', id }) }}
         show={{ showWhen: true }}
         extra={!mine.length && !inside.length && <Empty>Press N to add a to-do to this area.</Empty>}
       />

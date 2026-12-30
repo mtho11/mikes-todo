@@ -2,6 +2,8 @@ export type ID = string;
 /** Local calendar date, YYYY-MM-DD. */
 export type DateStr = string;
 export type Status = 'open' | 'completed' | 'canceled';
+/** A label on an open to-do. "Done" is not stored here: it is `status: 'completed'`. */
+export type Progress = 'in-progress' | 'priority';
 export type Bucket = 'inbox' | 'anytime' | 'someday';
 
 export interface ChecklistItem {
@@ -17,6 +19,7 @@ export interface Task {
   /** Format the notes as Markdown. Plain text when absent. */
   markdown?: boolean;
   status: Status;
+  progress?: Progress | null;
   completedAt: number | null;
   trashedAt: number | null;
   bucket: Bucket;
@@ -92,7 +95,7 @@ export interface RepeatConfig {
 
 export type TaskTemplate = Pick<
   Task,
-  'title' | 'notes' | 'markdown' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
+  'title' | 'notes' | 'markdown' | 'progress' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
 > & {
   deadlineOffset: number | null;
   /** Days from the first day of a range to its last. */

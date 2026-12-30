@@ -1,4 +1,4 @@
-import { CalendarDays, CircleCheck, Flag, FolderInput, Heading, Plus, Search, Tag, Trash2 } from 'lucide-react';
+import { CalendarDays, CircleCheck, CircleDot, Flag, FolderInput, Heading, Plus, Search, Tag, Trash2 } from 'lucide-react';
 import { createHeading, trashTasks } from '../db/actions';
 import { changeStatus, openDialog, openPicker, select, useUI, type PickerKind } from '../state/ui';
 import { newTodo } from './newTodo';
@@ -20,6 +20,7 @@ export function Toolbar() {
       )}
       <button className="tool" disabled={none || inTrash} onClick={pick('when')} title="When (⌘S)"><CalendarDays size={16} /></button>
       <button className="tool" disabled={none || inTrash} onClick={pick('move')} title="Move (⇧⌘M)"><FolderInput size={16} /></button>
+      <button className="tool" disabled={none || inTrash} onClick={pick('status')} title="Status"><CircleDot size={16} /></button>
       {selected.length > 1 && !inTrash && (
         <>
           <button className="tool" onClick={pick('tags')} title="Tags (G)"><Tag size={16} /></button>

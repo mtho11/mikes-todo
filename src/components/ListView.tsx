@@ -3,13 +3,13 @@ import { Archive, BookCheck, CalendarDays, CalendarRange, Inbox, Layers, Moon, R
 import { emptyTrash, moveTasks, restoreEvent, restoreProject, setWhen } from '../db/actions';
 import type { Project, Task } from '../db/schema';
 import { dayLabel, fromStr, plusDays } from '../domain/dates';
-import { inList, upcomingDate, type ListName } from '../domain/lists';
+import { doneInList, inList, upcomingDate, type ListName } from '../domain/lists';
 import { useData, usePlaced } from '../state/data';
 import { ask, navigate, openPicker, useUI } from '../state/ui';
 import { Events, eventDates } from './Events';
 import { Empty, ProgressCircle } from './common';
 import { TaskSection } from './sections';
-import { TagBar, filterByTag } from './TagBar';
+import { TagBar, useFilters } from './TagBar';
 
 export const LIST_META: Record<ListName, { title: string; icon: typeof Star; color: string }> = {
   inbox: { title: 'Inbox', icon: Inbox, color: 'var(--blue)' },
@@ -36,9 +36,10 @@ export function ListView({ list }: { list: ListName }) {
   const meta = LIST_META[list];
   const Icon = meta.icon;
   const { tasks, ctx } = usePlaced();
-  const tagFilter = useUI((s) => s.tagFilter);
-  const all = tasks.filter((t) => inList(list, t, ctx));
-  const shown = filterByTag(all, tagFilter);
+  const { shown, all } = useFilters(
+    tasks.filter((t) => inList(list, t, ctx)),
+    tasks.filter((t) => doneInList(list, t, ctx)),
+  );
 
   return (
     <>
@@ -46,7 +47,7 @@ export function ListView({ list }: { list: ListName }) {
         <Icon size={24} style={{ color: meta.color }} />
         <h1>{meta.title}</h1>
       </header>
-      <TagBar tasks={all} />
+      {list !== 'events' && <TagBar tasks={all} />}
       {list === 'inbox' && <Plain id="inbox" tasks={shown} accept={(ids) => moveTasks(ids, { type: 'inbox' })} empty="Your Inbox is empty." />}
       {list === 'today' && <Today tasks={shown} />}
       {list === 'upcoming' && <Upcoming tasks={shown} />}
@@ -95,8 +96,10 @@ function Today({ tasks }: { tasks: Task[] }) {
 function Upcoming({ tasks }: { tasks: Task[] }) {
   const { today, rules } = useData();
   const tagFilter = useUI((s) => s.tagFilter);
+  const statusFilter = useUI((s) => s.statusFilter);
   const scheduled = rules.filter(
-    (r) => r.nextDate && r.nextDate > today && (!tagFilter || r.template.tagIds.includes(tagFilter)),
+    // A copy not made yet can't be done, but it will carry the label.
+    (r) => r.nextDate && r.nextDate > today && (!statusFilter || r.template.progress === statusFilter) && (!tagFilter || r.template.tagIds.includes(tagFilter)),
   );
   const nextWeek = Array.from({ length: 7 }, (_, i) => plusDays(today, i + 1));
   const lastDay = nextWeek[6];

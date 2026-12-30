@@ -4,10 +4,12 @@ import { Bell, FileText, Flag, ListChecks, Moon, Paperclip, Repeat, Star } from 
 import type { MouseEvent } from 'react';
 import type { Task } from '../db/schema';
 import { dayLabel, deadlineLabel, endOf, spanLabel } from '../domain/dates';
+import { statusOf } from '../domain/status';
 import { useData } from '../state/data';
 import { changeStatus, open, openPicker, select, useUI } from '../state/ui';
 import { Checkbox } from './common';
 import type { Section } from './sections';
+import { StatusIcon } from './status';
 
 export interface RowOptions {
   /** Show the When date (or Today star) before the title. */
@@ -43,6 +45,7 @@ export function TaskRow({ task, section, show }: { task: Task; section: Section;
 
   const parent = task.projectId ? projectMap.get(task.projectId) : task.areaId ? areaMap.get(task.areaId) : undefined;
   const end = endOf(task);
+  const progress = statusOf(task);
   const overdue = !!task.deadline && task.deadline <= today;
 
   return (
@@ -73,6 +76,7 @@ export function TaskRow({ task, section, show }: { task: Task; section: Section;
               ? <Moon className="moon" size={13} />
               : <Star className="star" size={13} />)}
           {end && <span className="when">{spanLabel(task.startDate!, end, today)}</span>}
+          {progress && <StatusIcon status={progress} />}
           <span className={`row-title ${task.title ? '' : 'placeholder'}`}>{task.title || 'New To-Do'}</span>
           {task.repeatId && <Repeat className="meta" size={12} />}
           {task.reminder && <Bell className="meta" size={12} />}

@@ -2,7 +2,7 @@ import { daysBetween, endOf, plusDays, todayStr } from '../domain/dates';
 import { afterCompletion, nextOccurrence } from '../domain/repeat';
 import { clearHistory, forget, mutate, type Tx } from './history';
 import type {
-  Area, CalendarEvent, DateStr, Heading, ID, Project, RepeatConfig, RepeatRule, Status, Tag, Task, TaskTemplate,
+  Area, CalendarEvent, DateStr, Heading, ID, Progress, Project, RepeatConfig, RepeatRule, Status, Tag, Task, TaskTemplate,
 } from './schema';
 
 export const newId = () => crypto.randomUUID();
@@ -145,7 +145,9 @@ export function moveTasks(ids: ID[], to: Destination) {
 
 function templateFrom(t: Task): TaskTemplate {
   return {
-    title: t.title, notes: t.notes, markdown: t.markdown, areaId: t.areaId, projectId: t.projectId, headingId: t.headingId,
+    title: t.title, notes: t.notes, markdown: t.markdown,
+    // Priority carries to the next copy; being part-way through does not.
+    progress: t.progress === 'priority' ? t.progress : null, areaId: t.areaId, projectId: t.projectId, headingId: t.headingId,
     tagIds: t.tagIds, evening: t.evening, reminder: t.reminder,
     checklist: t.checklist.map((c) => ({ ...c, done: false })),
     deadlineOffset: t.deadline && t.startDate ? daysBetween(t.startDate, t.deadline) : null,
@@ -189,6 +191,10 @@ export function setStatus(ids: ID[], status: Status, today = todayStr()) {
       }
     }
   });
+}
+
+export function setProgress(ids: ID[], progress: Progress | null) {
+  return mutate((tx) => patchTasks(tx, ids, () => ({ progress })));
 }
 
 export function toggleTag(ids: ID[], tagId: ID) {
