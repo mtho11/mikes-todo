@@ -133,6 +133,20 @@ h2 .link { color: inherit; font-weight: 700; }
 .check-item:hover .remove, .check-item .remove:focus-visible { opacity: 1; }
 .card-foot { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
 .card-chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.attachments { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; list-style: none; margin: 8px 0; padding: 0; }
+.attachments:empty { display: none; }
+.attachment { display: flex; align-items: center; gap: 4px; max-width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; }
+.attachment.image { flex-direction: column; align-items: flex-end; }
+.attachment .file { display: flex; align-items: center; gap: 6px; min-width: 0; color: inherit; text-decoration: none; }
+.file-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.thumb img { display: block; max-width: 180px; max-height: 120px; border-radius: 5px; }
+.attachment-tools { display: flex; gap: 2px; }
+.attachment-tools a { display: inline-flex; color: inherit; }
+.attach-btn { display: inline-flex; vertical-align: middle; cursor: pointer; }
+.file-over { outline: 2px dashed var(--blue); outline-offset: 2px; }
+.lightbox { padding: 0; border: 0; background: none; max-width: 92vw; max-height: 92vh; cursor: zoom-out; }
+.lightbox img { display: block; max-width: 92vw; max-height: 92vh; }
+.lightbox::backdrop { background: rgb(0 0 0 / 0.75); }
 .card-tools { display: flex; align-items: center; gap: 2px; margin-left: auto; }
 .pill { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--line); border-radius: 6px; padding: 1px 7px; font-size: 12px; }
 .icon-btn { display: inline-grid; place-items: center; min-width: 26px; height: 26px; border-radius: 6px; color: var(--muted); flex: none; }

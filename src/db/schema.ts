@@ -101,7 +101,27 @@ export interface RepeatRule extends RepeatConfig {
   nextDate: DateStr | null;
 }
 
+/** A file attached to the notes of a to-do or project. */
+export interface Attachment {
+  id: ID;
+  /** A task or project. */
+  ownerId: ID;
+  /** The contents, in the `files` table. Copies of a to-do share them. */
+  fileId: ID;
+  name: string;
+  type: string;
+  size: number;
+  createdAt: number;
+}
+
+/** Contents never change, so they sit outside the undo history. */
+export interface StoredFile {
+  id: ID;
+  bytes: ArrayBuffer;
+}
+
 export interface Rows {
+  attachments: Attachment;
   tasks: Task;
   projects: Project;
   areas: Area;

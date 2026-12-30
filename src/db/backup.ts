@@ -1,6 +1,7 @@
 import { isValid, parseISO } from 'date-fns';
 import { db } from './db';
 import { clearHistory, TABLES, type TableName } from './history';
+import type { StoredFile } from './schema';
 
 type Check = (v: unknown) => boolean;
 type Shape = Record<string, Check>;
@@ -49,11 +50,14 @@ const SHAPES: Record<TableName, Shape> = {
       reminder: nullable(time), deadlineOffset: nullable(num),
     }),
   },
+  attachments: { id: str, ownerId: str, fileId: str, name: str, type: str, size: num, createdAt: num },
 };
 
 export type Backup = Record<TableName, Record<string, unknown>[]>;
+/** A backup as read from a file, with the contents of its attachments. */
+export type Restore = Backup & { files: StoredFile[] };
 
-/** Every row of every table, in a stable order. */
+/** Every row of every table, in a stable order. Attached files are listed, not loaded. */
 export async function readData(): Promise<Backup> {
   return db.transaction('r', TABLES.map((t) => db.table(t)), async () => {
     const rows = await Promise.all(TABLES.map((t) => db.table(t).toArray()));
@@ -61,9 +65,26 @@ export async function readData(): Promise<Backup> {
   });
 }
 
+function toBase64(bytes: ArrayBuffer): string {
+  const view = new Uint8Array(bytes);
+  let binary = '';
+  for (let i = 0; i < view.length; i += 0x8000) binary += String.fromCharCode(...view.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
+const fromBase64 = (text: string): ArrayBuffer => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
+
 /** The contents of a backup file. */
-export function backupText(data: Backup): string {
-  return JSON.stringify({ app: 'mikes-todo', version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+export async function backupText(data: Backup): Promise<string> {
+  const ids = [...new Set(data.attachments.map((a) => a.fileId as string))];
+  const files = (await db.files.bulkGet(ids)).flatMap((f) => (f ? [{ id: f.id, data: toBase64(f.bytes) }] : []));
+  // Version 2 only when there are files, so an older copy of the app refuses rather than drops them.
+  const version = files.length ? 2 : 1;
+  return JSON.stringify(
+    { app: 'mikes-todo', version, exportedAt: new Date().toISOString(), data: { ...data, files } },
+    null,
+    2,
+  );
 }
 
 export async function exportBackup(): Promise<string> {
@@ -71,7 +92,7 @@ export async function exportBackup(): Promise<string> {
 }
 
 /** Read a backup file, throwing a readable error if anything in it is wrong. */
-export function parseBackup(text: string): Backup {
+export function parseBackup(text: string): Restore {
   let file: { app?: unknown; version?: unknown; data?: Record<string, unknown> };
   try {
     file = JSON.parse(text);
@@ -79,25 +100,38 @@ export function parseBackup(text: string): Backup {
     throw new Error('That file is not valid JSON.');
   }
   if (file?.app !== 'mikes-todo' || !file.data) throw new Error('That is not a mikes-todo backup.');
-  if (file.version !== 1) throw new Error('That backup was made by a newer version of mikes-todo.');
+  if (file.version !== 1 && file.version !== 2) throw new Error('That backup was made by a newer version of mikes-todo.');
 
-  const backup = {} as Backup;
+  const damaged = (table: string) => new Error(`The backup is damaged: "${table}" has missing or invalid entries.`);
+  const backup = {} as Restore;
   for (const table of TABLES) {
-    const rows = file.data[table];
-    if (!Array.isArray(rows) || !rows.every(shape(SHAPES[table])))
-      throw new Error(`The backup is damaged: "${table}" has missing or invalid entries.`);
+    // Backups made before attachments existed have none.
+    const rows = file.data[table] ?? (table === 'attachments' && file.version === 1 ? [] : undefined);
+    if (!Array.isArray(rows) || !rows.every(shape(SHAPES[table]))) throw damaged(table);
     backup[table] = rows as Record<string, unknown>[];
   }
+
+  const files = file.data.files ?? [];
+  if (!Array.isArray(files) || !files.every(shape({ id: str, data: str }))) throw damaged('files');
+  try {
+    backup.files = (files as { id: string; data: string }[]).map((f) => ({ id: f.id, bytes: fromBase64(f.data) }));
+  } catch {
+    throw damaged('files');
+  }
+  const found = new Set(backup.files.map((f) => f.id));
+  if (!backup.attachments.every((a) => found.has(a.fileId as string))) throw damaged('files');
   return backup;
 }
 
 /** Replace everything with the backup. All or nothing. */
-export async function importBackup(backup: Backup) {
-  await db.transaction('rw', TABLES.map((t) => db.table(t)), async () => {
+export async function importBackup(backup: Restore) {
+  await db.transaction('rw', [...TABLES.map((t) => db.table(t)), db.files], async () => {
     for (const table of TABLES) {
       await db.table(table).clear();
       await db.table(table).bulkAdd(backup[table]);
     }
+    // Files only ever accumulate here; unused ones are cleared at the next start.
+    await db.files.bulkPut(backup.files);
   });
   clearHistory();
 }

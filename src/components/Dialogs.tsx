@@ -10,6 +10,7 @@ import { useData } from '../state/data';
 import {
   ask, close, closeDialog, dismissToast, navigate, open, setTagFilter, toast, useUI,
 } from '../state/ui';
+import { attach, AttachButton, formatSize } from './Attachments';
 import { download } from './download';
 import { ICloudSettings } from './ICloud';
 import { LIST_META } from './ListView';
@@ -64,6 +65,8 @@ function QuickEntry() {
   const [date, setDate] = useState('');
   const [deadline, setDeadline] = useState('');
   const [picked, setPicked] = useState<string[]>([]);
+  const [files, setFiles] = useState<File[]>([]);
+  const addFiles = (more: File[]) => setFiles((f) => [...f, ...more]);
   const saving = useRef(false);
 
   async function save() {
@@ -73,7 +76,7 @@ function QuickEntry() {
     let schedule: Partial<Task> = {};
     if (when === 'date') schedule = date ? whenPatch({ type: 'date', date }, today) : {};
     else if (when) schedule = whenPatch({ type: when as 'today' | 'evening' | 'anytime' | 'someday' }, today);
-    await createTask({
+    const task = await createTask({
       ...schedule,
       title: title.trim(),
       notes,
@@ -84,6 +87,7 @@ function QuickEntry() {
       tagIds: picked,
     });
     closeDialog();
+    if (files.length) await attach(task.id, files);
   }
 
   return (
@@ -91,10 +95,30 @@ function QuickEntry() {
       <form
         onSubmit={(e) => { e.preventDefault(); void save(); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && e.metaKey) { e.preventDefault(); void save(); } }}
+        onDragOver={(e) => e.dataTransfer.types.includes('Files') && e.preventDefault()}
+        onDrop={(e) => {
+          if (!e.dataTransfer.files.length) return;
+          e.preventDefault();
+          addFiles([...e.dataTransfer.files]);
+        }}
+        onPaste={(e) => {
+          if (!e.clipboardData.files.length || e.clipboardData.types.includes('text/plain')) return;
+          e.preventDefault();
+          addFiles([...e.clipboardData.files]);
+        }}
       >
         <input className="card-title" autoFocus placeholder="New To-Do" aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="notes" placeholder="Notes" aria-label="Notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <ul className="attachments">
+          {files.map((f, i) => (
+            <li key={i} className="attachment">
+              <span className="file"><span className="file-name">{f.name}</span><span className="meta">{formatSize(f.size)}</span></span>
+              <button type="button" className="icon-btn" title={`Remove ${f.name}`} onClick={() => setFiles(files.filter((_, j) => j !== i))}>×</button>
+            </li>
+          ))}
+        </ul>
         <MarkdownToggle on={markdown} onChange={setMarkdown} />
+        <AttachButton size={14} onFiles={addFiles} />
         <div className="fields">
           <label>List
             <select value={place} onChange={(e) => setPlace(e.target.value)}>
@@ -138,7 +162,7 @@ function QuickEntry() {
 interface Hit { key: string; title: string; hint: string; go: () => void }
 
 function QuickFind() {
-  const { tasks, projects, areas, tags, projectMap, areaMap } = useData();
+  const { tasks, projects, areas, tags, projectMap, areaMap, attachments } = useData();
   const [query, setQuery] = useState('');
   const [index, setIndex] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
@@ -159,7 +183,8 @@ function QuickFind() {
         key: t.id, title: t.title, hint: 'Tag', go: () => { navigate({ type: 'anytime' }); setTagFilter(t.id); },
       })),
       ...tasks
-        .filter((t) => !t.trashedAt && (has(t.title) || has(t.notes) || t.checklist.some((c) => has(c.title))))
+        .filter((t) => !t.trashedAt && (has(t.title) || has(t.notes) || t.checklist.some((c) => has(c.title))
+          || attachments.get(t.id)?.some((a) => has(a.name))))
         .filter((t) => !t.projectId || !projectMap.get(t.projectId)?.trashedAt)
         .sort((a, b) => Number(a.status !== 'open') - Number(b.status !== 'open'))
         .map((t) => ({
@@ -179,7 +204,7 @@ function QuickFind() {
         })),
     ];
     return found.slice(0, 50);
-  }, [query, tasks, projects, areas, tags, projectMap, areaMap]);
+  }, [query, tasks, projects, areas, tags, projectMap, areaMap, attachments]);
 
   useEffect(() => {
     listRef.current?.children[index]?.scrollIntoView({ block: 'nearest' });

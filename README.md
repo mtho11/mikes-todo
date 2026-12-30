@@ -54,6 +54,10 @@ never touch your real list. `npm test` runs the tests.
   new to-do is <kbd>N</kbd> or <kbd>Space</kbd>.
 - Notes are plain text. Press **Markdown** on a to-do, a project or in Quick Entry to format them
   (headings, lists, task lists, tables, links, code); click the formatted notes to edit.
+- Attach images and documents to a to-do, a project or in Quick Entry with the paperclip, by
+  dragging files onto it, or by pasting while typing in it. Images and PDFs can be viewed; other files are downloaded.
+  Each file can be up to 10 MB. Backups and the iCloud file include them, so large attachments make
+  that file big and it is rewritten after every change.
 - Reorder checklist items with <kbd>⌥↑</kbd> / <kbd>⌥↓</kbd>, and headings with their arrow buttons.
 - Not included: natural-language dates, two-way sync, a phone layout, calendar events, and a system-wide
   Quick Entry hotkey.

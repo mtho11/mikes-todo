@@ -8,6 +8,7 @@ import { dayLabel, deadlineLabel } from '../domain/dates';
 import { useDraft } from '../hooks/useDraft';
 import { useData, usePlaced } from '../state/data';
 import { ask, navigate, openPicker, useUI } from '../state/ui';
+import { attach, AttachButton, Attachments, DropZone } from './Attachments';
 import { Empty, ProgressCircle } from './common';
 import { ProjectLink } from './ListView';
 import { TaskSection } from './sections';
@@ -96,7 +97,7 @@ export function ProjectView({ id }: { id: string }) {
         {project.tagIds.map((t) => <span key={t} className="chip">{tagMap.get(t)?.title}</span>)}
         {done && <span className="pill">Completed</span>}
       </div>
-      <div className="project-notes">
+      <DropZone ownerId={id} className="project-notes">
         <Notes
           key={id}
           label="Project notes"
@@ -104,8 +105,10 @@ export function ProjectView({ id }: { id: string }) {
           markdown={!!project.markdown}
           onSave={(notes) => updateProject(id, { notes }, `pnotes:${id}`)}
         />
+        <Attachments ownerId={id} />
         <MarkdownToggle on={!!project.markdown} onChange={(markdown) => updateProject(id, { markdown })} />
-      </div>
+        <AttachButton size={14} onFiles={(files) => void attach(id, files)} />
+      </DropZone>
       <TagBar tasks={open} />
 
       {section(null, shown.filter((t) => !own.some((h) => h.id === t.headingId)), undefined, !open.length && !own.length && !logged.length)}

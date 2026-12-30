@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import { db } from '../db/db';
-import type { Area, DateStr, Heading, ID, Project, RepeatRule, Tag, Task } from '../db/schema';
+import type { Area, Attachment, DateStr, Heading, ID, Project, RepeatRule, Tag, Task } from '../db/schema';
 import type { Ctx } from '../domain/lists';
 import { useToday } from '../hooks/useToday';
 import { useUI } from './ui';
@@ -14,6 +14,8 @@ export interface Data {
   headings: Heading[];
   tags: Tag[];
   rules: RepeatRule[];
+  /** By the to-do or project they belong to, oldest first. */
+  attachments: Map<ID, Attachment[]>;
   taskMap: Map<ID, Task>;
   projectMap: Map<ID, Project>;
   areaMap: Map<ID, Area>;
@@ -30,18 +32,22 @@ export function DataProvider({ children }: { children: ReactNode }) {
     Promise.all([
       db.tasks.toArray(), db.projects.toArray(), db.areas.toArray(),
       db.headings.toArray(), db.tags.toArray(), db.rules.toArray(),
+      db.attachments.toArray(),
     ]),
   );
   const data = useMemo<Data | null>(() => {
     if (!rows) return null;
-    const [tasks, projects, areas, headings, tags, rules] = rows;
+    const [tasks, projects, areas, headings, tags, rules, files] = rows;
+    const attachments = new Map<ID, Attachment[]>();
+    for (const a of files.sort((x, y) => x.createdAt - y.createdAt))
+      attachments.set(a.ownerId, [...(attachments.get(a.ownerId) ?? []), a]);
     byOrder(tasks);
     byOrder(projects);
     byOrder(areas);
     byOrder(headings);
     byOrder(tags);
     return {
-      today, tasks, projects, areas, headings, tags, rules,
+      today, tasks, projects, areas, headings, tags, rules, attachments,
       taskMap: byId(tasks), projectMap: byId(projects), areaMap: byId(areas), tagMap: byId(tags),
     };
   }, [rows, today]);

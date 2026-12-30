@@ -24,6 +24,18 @@ export function blankTask(fields: Partial<Task> = {}): Task {
   return task;
 }
 
+/** Give a copy of a to-do the same attached files. */
+function copyAttachments(tx: Tx, from: ID, to: ID) {
+  for (const a of tx.all('attachments'))
+    if (a.ownerId === from) tx.put('attachments', { ...a, id: newId(), ownerId: to });
+}
+
+/** Forget the attachments of to-dos and projects that no longer exist. */
+function dropOrphans(tx: Tx) {
+  for (const a of tx.all('attachments'))
+    if (!tx.get('tasks', a.ownerId) && !tx.get('projects', a.ownerId)) tx.delete('attachments', a.id);
+}
+
 function patchTasks(tx: Tx, ids: ID[], patch: (t: Task) => Partial<Task>) {
   for (const id of ids) {
     const t = tx.get('tasks', id);
@@ -46,6 +58,7 @@ export async function discardIfEmpty(id: ID) {
   const removed = await mutate((tx) => {
     const t = tx.get('tasks', id);
     if (!t || t.title.trim() || t.notes.trim() || t.checklist.some((c) => c.title.trim())) return false;
+    if (tx.all('attachments').some((a) => a.ownerId === id)) return false;
     tx.delete('tasks', id);
     return true;
   }, { record: false });
@@ -150,8 +163,11 @@ export function setStatus(ids: ID[], status: Status, today = todayStr()) {
         // Reopening takes back the copy that completing created.
         for (const copy of all)
           if (copy.spawnedFrom === id && copy.status === 'open') tx.delete('tasks', copy.id);
+        dropOrphans(tx);
       } else if (wasOpen && !all.some((o) => o.repeatId === rule.id && o.id !== id && o.status === 'open')) {
-        tx.put('tasks', fromTemplate(rule, templateFrom(t), afterCompletion(rule, today), id));
+        const copy = fromTemplate(rule, templateFrom(t), afterCompletion(rule, today), id);
+        tx.put('tasks', copy);
+        copyAttachments(tx, id, copy.id);
       }
     }
   });
@@ -191,6 +207,7 @@ export async function emptyTrash() {
     for (const h of tx.all('headings')) if (gone.has(h.projectId)) tx.delete('headings', h.id);
     for (const t of tx.all('tasks'))
       if (t.trashedAt != null || (t.projectId && gone.has(t.projectId))) tx.delete('tasks', t.id);
+    dropOrphans(tx);
     const used = new Set((tx.all('tasks')).map((t) => t.repeatId));
     for (const r of tx.all('rules'))
       if (r.mode === 'completion' && !used.has(r.id)) tx.delete('rules', r.id);
@@ -203,8 +220,10 @@ export function duplicateTasks(ids: ID[]) {
     for (const id of ids) {
       const t = tx.get('tasks', id);
       if (!t) continue;
+      const copyId = newId();
+      copyAttachments(tx, id, copyId);
       tx.put('tasks', {
-        ...t, id: newId(), order: t.order + 0.001, todayOrder: t.todayOrder + 0.001, createdAt: Date.now(),
+        ...t, id: copyId, order: t.order + 0.001, todayOrder: t.todayOrder + 0.001, createdAt: Date.now(),
         repeatId: null, spawnedFrom: null, checklist: t.checklist.map((c) => ({ ...c, id: newId() })),
       });
     }
@@ -362,7 +381,9 @@ export function runRepeats(today = todayStr()) {
       if (template.projectId && (!project || project.trashedAt != null || project.status !== 'open')) continue;
 
       template = { ...template, deadlineOffset: template.deadlineOffset ?? null };
-      tx.put('tasks', fromTemplate(rule, template, date, null));
+      const copy = fromTemplate(rule, template, date, null);
+      tx.put('tasks', copy);
+      if (latest) copyAttachments(tx, latest.id, copy.id);
       tx.put('rules', { ...rule, template, nextDate: nextOccurrence(rule, date) });
     }
   }, { record: false });

@@ -28,9 +28,24 @@ export function App() {
     return () => window.removeEventListener('popstate', onNavigate);
   }, []);
 
+  // A file dropped beside a note would otherwise replace the app with that file.
+  useEffect(() => {
+    const block = (e: DragEvent) => {
+      if (!e.dataTransfer?.types.includes('Files') || e.defaultPrevented) return;
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'none';
+    };
+    window.addEventListener('dragover', block);
+    window.addEventListener('drop', block);
+    return () => {
+      window.removeEventListener('dragover', block);
+      window.removeEventListener('drop', block);
+    };
+  }, []);
+
   // Clicking empty space closes the open card and clears the selection.
   function onBackground(e: MouseEvent) {
-    if ((e.target as HTMLElement).closest('[data-task-id], button, input, textarea, select, a, .markdown')) return;
+    if ((e.target as HTMLElement).closest('[data-task-id], button, input, textarea, select, a, label, dialog, .attachments, .markdown')) return;
     close();
     select([]);
   }

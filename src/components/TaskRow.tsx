@@ -1,6 +1,6 @@
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Bell, FileText, Flag, ListChecks, Moon, Repeat, Star } from 'lucide-react';
+import { Bell, FileText, Flag, ListChecks, Moon, Paperclip, Repeat, Star } from 'lucide-react';
 import type { MouseEvent } from 'react';
 import type { Task } from '../db/schema';
 import { dayLabel, deadlineLabel } from '../domain/dates';
@@ -34,7 +34,7 @@ function clickSelect(e: MouseEvent, id: string) {
 }
 
 export function TaskRow({ task, section, show }: { task: Task; section: Section; show: RowOptions }) {
-  const { today, projectMap, areaMap, tagMap } = useData();
+  const { today, projectMap, areaMap, tagMap, attachments } = useData();
   const selected = useUI((s) => s.selected.includes(task.id));
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({
     id: task.id,
@@ -75,6 +75,7 @@ export function TaskRow({ task, section, show }: { task: Task; section: Section;
           {task.repeatId && <Repeat className="meta" size={12} />}
           {task.reminder && <Bell className="meta" size={12} />}
           {task.notes && <FileText className="meta" size={12} />}
+          {attachments.has(task.id) && <Paperclip className="meta" size={12} />}
           {task.checklist.length > 0 && <ListChecks className="meta" size={13} />}
           {task.tagIds.map((id) => <span key={id} className="chip">{tagMap.get(id)?.title}</span>)}
         </div>

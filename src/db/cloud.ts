@@ -4,7 +4,7 @@
  */
 import { liveQuery } from 'dexie';
 import { create } from 'zustand';
-import { backupText, importBackup, readData, type Backup } from './backup';
+import { backupText, importBackup, readData, type Backup, type Restore } from './backup';
 import { db } from './db';
 
 export type CloudStatus =
@@ -63,7 +63,7 @@ export async function syncFile(handle: FileSystemFileHandle, last: SyncState, da
   const dataHash = await hash(JSON.stringify(data));
   if (current && dataHash === last.dataHash) return { result: 'unchanged', fileHash: currentHash, dataHash };
 
-  const text = backupText(data);
+  const text = await backupText(data);
   // The browser writes to a temporary file and swaps it in on close, so a failure leaves the old copy.
   const writer = await handle.createWritable();
   try {
@@ -133,7 +133,7 @@ export function watchForChanges(): () => void {
  * Start saving to this file, whose current contents are `text`. With `restore`, first replace
  * the app's data with it. Call from a click, which the permission prompt needs.
  */
-export async function adoptFile(handle: FileSystemFileHandle, text: string, restore?: Backup) {
+export async function adoptFile(handle: FileSystemFileHandle, text: string, restore?: Restore) {
   if ((await handle.queryPermission(WRITE)) !== 'granted') await handle.requestPermission(WRITE);
   await locked(async () => {
     if (restore) await importBackup(restore);
