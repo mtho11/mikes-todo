@@ -9,6 +9,7 @@ import { inList, isDueToday, isVisible, type ListName } from '../domain/lists';
 import { useData } from '../state/data';
 import { navigate, openDialog, useUI } from '../state/ui';
 import { ProgressCircle } from './common';
+import { CloudIndicator, CloudWarning } from './ICloud';
 import { LIST_META } from './ListView';
 
 export function Sidebar() {
@@ -52,9 +53,13 @@ export function Sidebar() {
           ))}
         </SortableContext>
       </div>
+      <CloudWarning />
       <footer className="side-foot">
         <button className="link" onClick={() => setAdding(!adding)}><Plus size={15} /> New List</button>
-        <button className="icon-btn" title="Settings" onClick={() => openDialog('settings')}><Settings size={16} /></button>
+        <span className="foot-end">
+          <CloudIndicator />
+          <button className="icon-btn" title="Settings" onClick={() => openDialog('settings')}><Settings size={16} /></button>
+        </span>
         {adding && (
           <>
             <div className="overlay clear" onMouseDown={() => setAdding(false)} />

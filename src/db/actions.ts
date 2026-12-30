@@ -116,7 +116,7 @@ export function moveTasks(ids: ID[], to: Destination) {
 
 function templateFrom(t: Task): TaskTemplate {
   return {
-    title: t.title, notes: t.notes, areaId: t.areaId, projectId: t.projectId, headingId: t.headingId,
+    title: t.title, notes: t.notes, markdown: t.markdown, areaId: t.areaId, projectId: t.projectId, headingId: t.headingId,
     tagIds: t.tagIds, evening: t.evening, reminder: t.reminder,
     checklist: t.checklist.map((c) => ({ ...c, done: false })),
     deadlineOffset: t.deadline && t.startDate ? daysBetween(t.startDate, t.deadline) : null,

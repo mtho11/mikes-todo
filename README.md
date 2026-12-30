@@ -1,12 +1,25 @@
 # mikes-todo
 
 A personal to-do manager in the style of Things, built with React and TypeScript.
-Everything is stored in your browser (IndexedDB). Your to-dos are never uploaded.
+Everything is stored in your browser (IndexedDB). The app never sends your to-dos to a server.
 
 **Use it online:** <https://mtho11.github.io/mikes-todo/>
 
 Every push to `main` runs the tests and redeploys that site. It keeps its own data, separate from
 a copy run on your computer; move to-dos between them with **Settings → Export backup** / **Import**.
+
+## Save to iCloud Drive
+
+Open **Settings → iCloud Drive**.
+
+- **Chrome / Edge:** choose a file in iCloud Drive once. The app saves it again after every change,
+  and macOS uploads it. If the browser asks, allow it on every visit; otherwise click **Resume**
+  in the sidebar after reopening the app.
+- **Safari:** it cannot write to a file by itself, so use **Save a copy** and move the file to iCloud Drive.
+
+On another Mac, choose **Use an existing file** to load your to-dos and keep saving to the same file.
+This is not two-way sync: a change from elsewhere replaces what is in the app only if you load it,
+and the app will not overwrite a file that changed outside it until you say so.
 
 ## Run it on your computer
 
@@ -39,6 +52,8 @@ never touch your real list. `npm test` runs the tests.
 - Deleting the open copy of an "after completion" to-do pauses the series until you restore it.
 - Press <kbd>?</kbd> in the app for keyboard shortcuts. Browsers reserve ⌘N, ⌘T and ⌘W, so
   new to-do is <kbd>N</kbd> or <kbd>Space</kbd>.
+- Notes are plain text. Press **Markdown** on a to-do, a project or in Quick Entry to format them
+  (headings, lists, task lists, tables, links, code); click the formatted notes to edit.
 - Reorder checklist items with <kbd>⌥↑</kbd> / <kbd>⌥↓</kbd>, and headings with their arrow buttons.
-- Not included: natural-language dates, sync, a phone layout, calendar events, and a system-wide
+- Not included: natural-language dates, two-way sync, a phone layout, calendar events, and a system-wide
   Quick Entry hotkey.

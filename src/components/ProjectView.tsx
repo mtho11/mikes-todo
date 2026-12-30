@@ -12,7 +12,7 @@ import { Empty, ProgressCircle } from './common';
 import { ProjectLink } from './ListView';
 import { TaskSection } from './sections';
 import { TagBar, filterByTag } from './TagBar';
-import { AutoTextarea } from './TaskCard';
+import { MarkdownToggle, Notes } from './Notes';
 
 function TitleInput({ value, placeholder, onSave, className = 'title-input' }: {
   value: string; placeholder: string; onSave: (v: string) => void; className?: string;
@@ -96,7 +96,16 @@ export function ProjectView({ id }: { id: string }) {
         {project.tagIds.map((t) => <span key={t} className="chip">{tagMap.get(t)?.title}</span>)}
         {done && <span className="pill">Completed</span>}
       </div>
-      <ProjectNotes key={id} id={id} value={project.notes} />
+      <div className="project-notes">
+        <Notes
+          key={id}
+          label="Project notes"
+          value={project.notes}
+          markdown={!!project.markdown}
+          onSave={(notes) => updateProject(id, { notes }, `pnotes:${id}`)}
+        />
+        <MarkdownToggle on={!!project.markdown} onChange={(markdown) => updateProject(id, { markdown })} />
+      </div>
       <TagBar tasks={open} />
 
       {section(null, shown.filter((t) => !own.some((h) => h.id === t.headingId)), undefined, !open.length && !own.length && !logged.length)}
@@ -121,14 +130,6 @@ export function ProjectView({ id }: { id: string }) {
         </>
       )}
     </>
-  );
-}
-
-function ProjectNotes({ id, value }: { id: string; value: string }) {
-  const [draft, setDraft, flush] = useDraft(value, (notes) => updateProject(id, { notes }, `pnotes:${id}`));
-  return (
-    <AutoTextarea className="notes project-notes" placeholder="Notes" aria-label="Project notes"
-      value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={flush} />
   );
 }
 

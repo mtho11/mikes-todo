@@ -40,6 +40,20 @@ describe('backup', () => {
     expect(await db.projects.count()).toBe(1);
   });
 
+  it('keeps the Markdown choice, and accepts backups without one', async () => {
+    const t = await a.createTask({ title: 'notes', notes: '**hi**', markdown: true });
+    await a.setRepeat(t.id, { mode: 'schedule', unit: 'day', interval: 1, weekdays: [] }, '2026-03-10');
+    const text = await exportBackup();
+    expect(parseBackup(text).tasks[0].markdown).toBe(true);
+    expect((await db.rules.toArray())[0].template.markdown).toBe(true);
+
+    const file = JSON.parse(text);
+    delete file.data.tasks[0].markdown;
+    expect(() => parseBackup(JSON.stringify(file))).not.toThrow();
+    file.data.tasks[0].markdown = 'yes';
+    expect(() => parseBackup(JSON.stringify(file))).toThrow('"tasks"');
+  });
+
   it('seeds only once', async () => {
     await seed();
     await seed();

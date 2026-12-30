@@ -10,7 +10,10 @@ import { useData } from '../state/data';
 import {
   ask, close, closeDialog, dismissToast, navigate, open, setTagFilter, toast, useUI,
 } from '../state/ui';
+import { download } from './download';
+import { ICloudSettings } from './ICloud';
 import { LIST_META } from './ListView';
+import { MarkdownToggle } from './Notes';
 
 function Modal({ children, className = '', onClose = closeDialog, label }: {
   children: ReactNode; className?: string; onClose?: () => void; label: string;
@@ -55,6 +58,7 @@ function QuickEntry() {
   const { areas, projects, tags, today } = useData();
   const [title, setTitle] = useState('');
   const [notes, setNotes] = useState('');
+  const [markdown, setMarkdown] = useState(false);
   const [place, setPlace] = useState('');
   const [when, setWhen] = useState('');
   const [date, setDate] = useState('');
@@ -73,6 +77,7 @@ function QuickEntry() {
       ...schedule,
       title: title.trim(),
       notes,
+      markdown,
       projectId: kind === 'project' ? id : null,
       areaId: kind === 'area' ? id : null,
       deadline: deadline || null,
@@ -89,6 +94,7 @@ function QuickEntry() {
       >
         <input className="card-title" autoFocus placeholder="New To-Do" aria-label="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
         <textarea className="notes" placeholder="Notes" aria-label="Notes" rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} />
+        <MarkdownToggle on={markdown} onChange={setMarkdown} />
         <div className="fields">
           <label>List
             <select value={place} onChange={(e) => setPlace(e.target.value)}>
@@ -223,14 +229,6 @@ function TagRow({ id, title }: { id: string; title: string }) {
   );
 }
 
-function download(text: string) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
-  link.download = `mikes-todo-backup-${todayStr()}.json`;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-}
-
 export function setTheme(theme: string) {
   if (theme === 'system') delete document.documentElement.dataset.theme;
   else document.documentElement.dataset.theme = theme;
@@ -290,14 +288,16 @@ function SettingsDialog() {
         <button className="btn small" type="submit">Add</button>
       </form>
 
+      <ICloudSettings />
+
       <h4>Backup</h4>
       <p className="meta">
-        Your data lives in this browser only.
+        Your data lives in this browser.
         {persisted === true && ' The browser has agreed to keep it.'}
         {persisted === false && ' The browser may clear it if disk space runs low, so export now and then.'}
       </p>
       <div className="backup">
-        <button className="btn" onClick={async () => download(await exportBackup())}>Export backup</button>
+        <button className="btn" onClick={async () => download(await exportBackup(), `mikes-todo-backup-${todayStr()}.json`)}>Export backup</button>
         <label className="btn">Import backup…<input type="file" accept=".json,application/json" hidden onChange={(e) => onImport(e.currentTarget)} /></label>
       </div>
       <div className="form-actions"><button className="btn primary" onClick={closeDialog}>Done</button></div>

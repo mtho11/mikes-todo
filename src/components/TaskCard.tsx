@@ -1,6 +1,5 @@
 import { Bell, CalendarDays, Circle, CircleCheck, Flag, FolderInput, ListChecks, Repeat, Tag, Trash2, X } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
-import Markdown from 'react-markdown';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { discardIfEmpty, newId, trashTasks, updateTask } from '../db/actions';
 import type { ChecklistItem, Task } from '../db/schema';
 import { dayLabel, deadlineLabel } from '../domain/dates';
@@ -9,51 +8,7 @@ import { useDraft } from '../hooks/useDraft';
 import { useData } from '../state/data';
 import { changeStatus, close, openPicker, useUI, type PickerKind } from '../state/ui';
 import { Checkbox } from './common';
-
-export function AutoTextarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  const ref = useRef<HTMLTextAreaElement>(null);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    el.style.height = 'auto';
-    el.style.height = `${el.scrollHeight}px`;
-  }, [props.value]);
-  return <textarea ref={ref} rows={1} {...props} />;
-}
-
-function Notes({ task }: { task: Task }) {
-  const [notes, setNotes, flush] = useDraft(task.notes, (v) => updateTask(task.id, { notes: v }, `notes:${task.id}`));
-  const [editing, setEditing] = useState(false);
-
-  if (!editing && notes)
-    return (
-      <div className="notes markdown" tabIndex={0} onFocus={() => setEditing(true)} onClick={(e) => {
-        if (!(e.target as HTMLElement).closest('a')) setEditing(true);
-      }}>
-        <Markdown
-          disallowedElements={['img']}
-          components={{ a: ({ node: _node, ...props }) => <a {...props} target="_blank" rel="noreferrer" /> }}
-        >
-          {notes}
-        </Markdown>
-      </div>
-    );
-
-  return (
-    <AutoTextarea
-      className="notes"
-      placeholder="Notes"
-      aria-label="Notes"
-      autoFocus={editing}
-      value={notes}
-      onFocus={() => setEditing(true)}
-      onChange={(e) => setNotes(e.target.value)}
-      onBlur={() => {
-        flush();
-        setEditing(false);
-      }}
-    />
-  );
-}
+import { MarkdownToggle, Notes } from './Notes';
 
 function Checklist({ task, adding }: { task: Task; adding: number }) {
   const [items, setItems, flush] = useDraft<ChecklistItem[]>(task.checklist, (v) =>
@@ -184,7 +139,11 @@ function Card({ task, today, tagNames, rule }: {
         />
       </div>
       <div className="card-body">
-        <Notes task={task} />
+        <Notes
+          value={task.notes}
+          markdown={!!task.markdown}
+          onSave={(notes) => updateTask(task.id, { notes }, `notes:${task.id}`)}
+        />
         <Checklist task={task} adding={adding} />
         <div className="card-foot">
           <div className="card-chips">
@@ -199,6 +158,7 @@ function Card({ task, today, tagNames, rule }: {
             {rule && <button className="pill" onClick={pick('repeat')}><Repeat size={13} /> {describeRepeat(rule)}</button>}
           </div>
           <div className="card-tools">
+            <MarkdownToggle on={!!task.markdown} onChange={(markdown) => updateTask(task.id, { markdown })} />
             <button className="icon-btn" title="When (⌘S)" onClick={pick('when')}><CalendarDays size={16} /></button>
             <button className="icon-btn" title="Tags" onClick={pick('tags')}><Tag size={16} /></button>
             <button className="icon-btn" title="Add checklist item" onClick={() => setAdding((n) => n + 1)}><ListChecks size={16} /></button>

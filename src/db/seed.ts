@@ -25,7 +25,8 @@ export async function seed() {
       task('Press N to add a new to-do', { startDate: today }),
       task('Double-click me to see notes and checklists', {
         startDate: today,
-        notes: 'Notes understand **Markdown**.',
+        notes: 'Notes can use **Markdown**. Switch it on or off with the Markdown button.',
+        markdown: true,
         checklist: [
           { id: newId(), title: 'Check this off', done: false },
           { id: newId(), title: 'Press Return for another item', done: false },

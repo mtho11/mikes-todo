@@ -10,6 +10,7 @@ const num: Check = (v) => typeof v === 'number' && Number.isFinite(v);
 const bool: Check = (v) => typeof v === 'boolean';
 const nullable = (c: Check): Check => (v) => v === null || c(v);
 const oneOf = (...values: unknown[]): Check => (v) => values.includes(v);
+const optional = (c: Check): Check => (v) => v === undefined || c(v);
 const list = (c: Check): Check => (v) => Array.isArray(v) && v.every(c);
 const date: Check = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && isValid(parseISO(v));
 const time: Check = (v) => typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v);
@@ -28,13 +29,13 @@ const repeat: Shape = {
 
 const SHAPES: Record<TableName, Shape> = {
   tasks: {
-    id: str, title: str, notes: str, status, completedAt: nullable(num), trashedAt: nullable(num),
+    id: str, title: str, notes: str, markdown: optional(bool), status, completedAt: nullable(num), trashedAt: nullable(num),
     bucket: oneOf('inbox', 'anytime', 'someday'), startDate: nullable(date), evening: bool, deadline: nullable(date),
     reminder: nullable(time), remindedAt: nullable(str), ...filing, tagIds: list(str), checklist,
     repeatId: nullable(str), spawnedFrom: nullable(str), order: num, todayOrder: num, createdAt: num,
   },
   projects: {
-    id: str, title: str, notes: str, areaId: nullable(str), status, completedAt: nullable(num), trashedAt: nullable(num),
+    id: str, title: str, notes: str, markdown: optional(bool), areaId: nullable(str), status, completedAt: nullable(num), trashedAt: nullable(num),
     bucket: oneOf('anytime', 'someday'), startDate: nullable(date), deadline: nullable(date), tagIds: list(str),
     order: num, createdAt: num,
   },
@@ -44,7 +45,7 @@ const SHAPES: Record<TableName, Shape> = {
   rules: {
     id: str, ...repeat, anchor: date, nextDate: nullable(date),
     template: shape({
-      title: str, notes: str, ...filing, tagIds: list(str), checklist, evening: bool,
+      title: str, notes: str, markdown: optional(bool), ...filing, tagIds: list(str), checklist, evening: bool,
       reminder: nullable(time), deadlineOffset: nullable(num),
     }),
   },
@@ -52,12 +53,21 @@ const SHAPES: Record<TableName, Shape> = {
 
 export type Backup = Record<TableName, Record<string, unknown>[]>;
 
-export async function exportBackup(): Promise<string> {
-  const data = await db.transaction('r', TABLES.map((t) => db.table(t)), async () => {
+/** Every row of every table, in a stable order. */
+export async function readData(): Promise<Backup> {
+  return db.transaction('r', TABLES.map((t) => db.table(t)), async () => {
     const rows = await Promise.all(TABLES.map((t) => db.table(t).toArray()));
-    return Object.fromEntries(TABLES.map((t, i) => [t, rows[i]]));
+    return Object.fromEntries(TABLES.map((t, i) => [t, rows[i]])) as Backup;
   });
+}
+
+/** The contents of a backup file. */
+export function backupText(data: Backup): string {
   return JSON.stringify({ app: 'mikes-todo', version: 1, exportedAt: new Date().toISOString(), data }, null, 2);
+}
+
+export async function exportBackup(): Promise<string> {
+  return backupText(await readData());
 }
 
 /** Read a backup file, throwing a readable error if anything in it is wrong. */

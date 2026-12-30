@@ -14,6 +14,8 @@ export interface Task {
   id: ID;
   title: string;
   notes: string;
+  /** Format the notes as Markdown. Plain text when absent. */
+  markdown?: boolean;
   status: Status;
   completedAt: number | null;
   trashedAt: number | null;
@@ -43,6 +45,7 @@ export interface Project {
   id: ID;
   title: string;
   notes: string;
+  markdown?: boolean;
   areaId: ID | null;
   status: Status;
   completedAt: number | null;
@@ -87,7 +90,7 @@ export interface RepeatConfig {
 
 export type TaskTemplate = Pick<
   Task,
-  'title' | 'notes' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
+  'title' | 'notes' | 'markdown' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
 > & { deadlineOffset: number | null };
 
 export interface RepeatRule extends RepeatConfig {
