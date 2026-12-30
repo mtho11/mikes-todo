@@ -8,18 +8,24 @@ Everything is stored in your browser (IndexedDB). The app never sends your to-do
 Every push to `main` runs the tests and redeploys that site. It keeps its own data, separate from
 a copy run on your computer; move to-dos between them with **Settings → Export backup** / **Import**.
 
-## Save to iCloud Drive
+## Share through iCloud Drive
 
-Open **Settings → iCloud Drive**.
+Several browsers and Macs can share one list through a file in iCloud Drive. Open
+**Settings → iCloud Drive**.
 
-- **Chrome / Edge:** choose a file in iCloud Drive once. The app saves it again after every change,
-  and macOS uploads it. If the browser asks, allow it on every visit; otherwise click **Resume**
-  in the sidebar after reopening the app.
-- **Safari:** it cannot write to a file by itself, so use **Save a copy** and move the file to iCloud Drive.
+1. On the first one (Chrome or Edge), **Choose where to save** and pick a place in iCloud Drive.
+2. On each of the others, **Use an existing file** and pick that file. What that browser had is
+   replaced by the shared data, so export a backup first if you want to keep it.
 
-On another Mac, choose **Use an existing file** to load your to-dos and keep saving to the same file.
-This is not two-way sync: a change from elsewhere replaces what is in the app only if you load it,
-and the app will not overwrite a file that changed outside it until you say so.
+From then on changes are merged both ways: the app saves after every change and looks for others'
+every few seconds while it is open. If the browser asks, allow access on every visit; otherwise click
+**Resume** in the sidebar after reopening the app.
+
+- If the same item is changed in two places, the later change wins (the whole item, not field by field).
+- Changes reach another Mac only as fast as iCloud Drive copies the file.
+- **Safari** cannot keep a file up to date by itself. Use **Merge a file**, then **Save a copy** over
+  the shared file.
+- There is no iPhone or iPad layout.
 
 ## Run it on your computer
 
@@ -44,7 +50,8 @@ never touch your real list. `npm test` runs the tests.
 
 ## Good to know
 
-- Your data belongs to one browser at one address. Another browser, profile or port starts empty.
+- Your data belongs to one browser at one address. Another browser, profile or port starts empty
+  unless you share through iCloud Drive.
   Use **Settings → Export backup** now and then; **Import** replaces everything with the file.
 - Reminders appear only while the app is open. Missed ones show the next time you open it.
 - A repeating to-do on a fixed schedule creates its next copy on that date. If several dates were
@@ -69,5 +76,5 @@ never touch your real list. `npm test` runs the tests.
   event, or a day to add one. A timeline above the calendar
   shows what is happening now and starts in the next 90 days. Events do not appear in Today.
 - Reorder checklist items with <kbd>⌥↑</kbd> / <kbd>⌥↓</kbd>, and headings with their arrow buttons.
-- Not included: natural-language dates, two-way sync, a phone layout, calendar events, and a system-wide
+- Not included: natural-language dates, a phone layout, calendar events, and a system-wide
   Quick Entry hotkey.

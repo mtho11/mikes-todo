@@ -7,7 +7,7 @@ import { PickerHost } from './components/Pickers';
 import { AreaView, ProjectView } from './components/ProjectView';
 import { Sidebar } from './components/Sidebar';
 import { Toolbar } from './components/Toolbar';
-import { canAutoSave, watchForChanges } from './db/cloud';
+import { watchForChanges } from './db/cloud';
 import { useReminders } from './hooks/useReminders';
 import { useShortcuts } from './hooks/useShortcuts';
 import { useData } from './state/data';
@@ -20,7 +20,7 @@ export function App() {
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 6 } }));
   useShortcuts();
   useReminders();
-  useEffect(() => (canAutoSave() ? watchForChanges() : undefined), []);
+  useEffect(() => watchForChanges(), []);
 
   useEffect(() => {
     const onNavigate = () => showView(parseHash(location.hash));

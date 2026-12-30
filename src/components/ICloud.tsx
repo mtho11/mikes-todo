@@ -1,8 +1,8 @@
 import { Cloud, CloudAlert, CloudCheck } from 'lucide-react';
 import { useState } from 'react';
-import { exportBackup, parseBackup } from '../db/backup';
+import { parseBackup } from '../db/backup';
 import {
-  adoptFile, canAutoSave, readLinkedFile, resume, stopSaving, useCloud,
+  adoptFile, canAutoSave, mergeText, resume, sharedText, stopSaving, useCloud,
 } from '../db/cloud';
 import { todayStr } from '../domain/dates';
 import { ask, closeDialog, navigate, openDialog, toast } from '../state/ui';
@@ -57,22 +57,6 @@ async function useExistingFile() {
   await restoreFrom(handle, await (await handle.getFile()).text());
 }
 
-async function loadChangedFile() {
-  const file = await readLinkedFile();
-  if (file) await restoreFrom(file.handle, file.text);
-}
-
-async function overwriteChangedFile() {
-  const file = await readLinkedFile();
-  if (!file) return;
-  const ok = await ask(
-    `Overwrite "${file.handle.name}"?`,
-    'The changes made to the file outside this app will be lost.',
-    'Overwrite',
-  );
-  if (ok) await adoptFile(file.handle, file.text);
-}
-
 export function ICloudSettings() {
   return (
     <>
@@ -89,8 +73,9 @@ function AutoSave() {
     return (
       <>
         <p className="meta">
-          Keep a copy of your to-dos in a file that is saved again after every change. Put the file in
-          iCloud Drive and macOS uploads it. If the browser asks, choose to allow it on every visit.
+          Share your to-dos between browsers and Macs through one file in iCloud Drive. Choose where to
+          save it on the first one, then "Use an existing file" on the others. If the browser asks,
+          choose to allow it on every visit.
         </p>
         <div className="backup">
           <button className="btn" onClick={() => attempt(chooseNewFile)}>Choose where to save…</button>
@@ -103,22 +88,15 @@ function AutoSave() {
   return (
     <>
       <p>
-        {status === 'saved' && <>Saving to <b>{fileName}</b>.</>}
-        {status === 'paused' && <>Saving to <b>{fileName}</b> is paused until you allow it again.</>}
-        {status === 'changed' && <><b>{fileName}</b> was changed outside this app, so it has not been overwritten. Load it, or overwrite it with what is here.</>}
+        {status === 'saved' && <>Sharing through <b>{fileName}</b>. Changes are merged in both directions.</>}
+        {status === 'paused' && <>Sharing through <b>{fileName}</b> is paused until you allow it again.</>}
         {status === 'error' && <>Could not save to <b>{fileName}</b>. {error}</>}
       </p>
       {savedAt && <p className="meta">Last saved {when(savedAt)}.</p>}
       <div className="backup">
         {status === 'paused' && <button className="btn primary" onClick={() => attempt(resume)}>Resume saving</button>}
-        {status === 'changed' && (
-          <>
-            <button className="btn primary" onClick={() => attempt(loadChangedFile)}>Load the file…</button>
-            <button className="btn" onClick={() => attempt(overwriteChangedFile)}>Overwrite the file…</button>
-          </>
-        )}
         {status === 'error' && <button className="btn" onClick={() => attempt(chooseNewFile)}>Choose again…</button>}
-        <button className="btn" onClick={() => attempt(stopSaving)}>Stop saving</button>
+        <button className="btn" onClick={() => attempt(stopSaving)}>Stop sharing</button>
       </div>
     </>
   );
@@ -128,19 +106,35 @@ function ManualSave() {
   const [savedAt, setSavedAt] = useState(() => Number(localStorage.getItem(MANUAL_KEY)));
 
   async function saveCopy() {
-    download(await exportBackup(), `mikes-todo-${todayStr()}.json`);
+    download(await sharedText(), `mikes-todo-${todayStr()}.json`);
     localStorage.setItem(MANUAL_KEY, String(Date.now()));
     setSavedAt(Date.now());
+  }
+
+  async function mergeFile(input: HTMLInputElement) {
+    const file = input.files?.[0];
+    input.value = '';
+    if (!file) return;
+    try {
+      await mergeText(await file.text());
+      toast({ title: 'Merged', body: 'Save a copy over the shared file to send your changes back.' });
+    } catch (e) {
+      toast({ title: 'Merge failed', body: (e as Error).message });
+    }
   }
 
   return (
     <>
       <p className="meta">
-        This browser cannot write to a file by itself (Chrome and Edge can). Save a copy and move it to
-        iCloud Drive. In Safari you can set Settings → General → File download location to ask each time,
-        then pick iCloud Drive.
+        This browser cannot keep a file up to date by itself (Chrome and Edge can). To share by hand,
+        merge the file from iCloud Drive, then save a copy over it. In Safari, set Settings → General →
+        File download location to ask each time, so you can pick iCloud Drive.
       </p>
       <div className="backup">
+        <label className="btn">
+          Merge a file…
+          <input type="file" accept=".json,application/json" hidden onChange={(e) => void mergeFile(e.target)} />
+        </label>
         <button className="btn" onClick={() => attempt(saveCopy)}>Save a copy…</button>
         {savedAt > 0 && <span className="meta">Last copy {when(savedAt)}</span>}
       </div>
@@ -156,7 +150,7 @@ export function CloudWarning() {
     <div className="cloud-warning" role="status">
       <CloudAlert size={15} />
       <span>
-        {status === 'paused' ? 'iCloud saving paused' : status === 'changed' ? 'iCloud file changed' : 'iCloud saving failed'}
+        {status === 'paused' ? 'iCloud sharing paused' : 'iCloud sharing failed'}
       </span>
       {status === 'paused'
         ? <button className="btn small" onClick={() => attempt(resume)}>Resume</button>
@@ -171,7 +165,7 @@ export function CloudIndicator() {
   const fileName = useCloud((s) => s.fileName);
   if (status === 'off') return null;
   const Icon = status === 'saved' ? CloudCheck : Cloud;
-  const title = status === 'saved' ? `Saved to ${fileName}` : 'iCloud saving needs attention';
+  const title = status === 'saved' ? `Sharing through ${fileName}` : 'iCloud saving needs attention';
   return (
     <button className="icon-btn" title={title} aria-label={title} onClick={() => openDialog('settings')}>
       <Icon size={16} />

@@ -80,13 +80,13 @@ function toBase64(bytes: ArrayBuffer): string {
 const fromBase64 = (text: string): ArrayBuffer => Uint8Array.from(atob(text), (c) => c.charCodeAt(0)).buffer;
 
 /** The contents of a backup file. */
-export async function backupText(data: Backup): Promise<string> {
+export async function backupText(data: Backup, sync?: unknown): Promise<string> {
   const ids = [...new Set(data.attachments.map((a) => a.fileId as string))];
   const files = (await db.files.bulkGet(ids)).flatMap((f) => (f ? [{ id: f.id, data: toBase64(f.bytes) }] : []));
   // Raised only when the file holds something, so an older copy of the app refuses rather than drops it.
   const version = data.events.length ? 3 : files.length ? 2 : 1;
   return JSON.stringify(
-    { app: 'mikes-todo', version, exportedAt: new Date().toISOString(), data: { ...data, files } },
+    { app: 'mikes-todo', version, exportedAt: new Date().toISOString(), data: { ...data, files }, sync },
     null,
     2,
   );

@@ -2,6 +2,7 @@ import { Search } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { createTag, createTask, deleteTag, updateTag, whenPatch } from '../db/actions';
 import { exportBackup, importBackup, parseBackup } from '../db/backup';
+import { useCloud } from '../db/cloud';
 import type { Task } from '../db/schema';
 import { todayStr } from '../domain/dates';
 import type { ListName } from '../domain/lists';
@@ -284,7 +285,7 @@ function SettingsDialog() {
       const backup = parseBackup(await file.text());
       const ok = await ask(
         'Replace all data?',
-        `Everything here will be replaced by the ${backup.tasks.length} to-dos and ${backup.projects.length} projects in "${file.name}". Export first if you want to keep what you have.`,
+        `Everything here will be replaced by the ${backup.tasks.length} to-dos and ${backup.projects.length} projects in "${file.name}". Export first if you want to keep what you have.${useCloud.getState().status === 'off' ? '' : ' Because you share through iCloud, this replaces the data on your other devices too.'}`,
         'Replace',
       );
       if (!ok) return;

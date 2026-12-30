@@ -27,7 +27,8 @@ export function blankTask(fields: Partial<Task> = {}): Task {
 /** Give a copy of a to-do the same attached files. */
 function copyAttachments(tx: Tx, from: ID, to: ID) {
   for (const a of tx.all('attachments'))
-    if (a.ownerId === from) tx.put('attachments', { ...a, id: newId(), ownerId: to });
+    // A repeat copy gets predictable ids, so two devices making it make the same one.
+    if (a.ownerId === from) tx.put('attachments', { ...a, id: to.includes(':') ? `${to}:${a.fileId}` : newId(), ownerId: to });
 }
 
 /** Forget the attachments of to-dos and projects that no longer exist. */
@@ -159,6 +160,8 @@ function fromTemplate(rule: RepeatRule, template: TaskTemplate, date: DateStr, s
   const { deadlineOffset, endOffset, ...fields } = template;
   return blankTask({
     ...fields,
+    // The same on every device that makes this copy.
+    id: `${rule.id}:${spawnedFrom ? `after:${spawnedFrom.split(':').pop()}` : date}`,
     bucket: 'anytime',
     startDate: date,
     endDate: endOffset ? plusDays(date, endOffset) : null,
@@ -407,8 +410,11 @@ export function runRepeats(today = todayStr()) {
 
       template = { ...template, deadlineOffset: template.deadlineOffset ?? null };
       const copy = fromTemplate(rule, template, date, null);
-      tx.put('tasks', copy);
-      if (latest) copyAttachments(tx, latest.id, copy.id);
+      // Another device may have made this one already.
+      if (!tx.get('tasks', copy.id)) {
+        tx.put('tasks', copy);
+        if (latest) copyAttachments(tx, latest.id, copy.id);
+      }
       tx.put('rules', { ...rule, template, nextDate: nextOccurrence(rule, date) });
     }
   }, { record: false });
