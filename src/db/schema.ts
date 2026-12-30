@@ -1,0 +1,108 @@
+export type ID = string;
+/** Local calendar date, YYYY-MM-DD. */
+export type DateStr = string;
+export type Status = 'open' | 'completed' | 'canceled';
+export type Bucket = 'inbox' | 'anytime' | 'someday';
+
+export interface ChecklistItem {
+  id: ID;
+  title: string;
+  done: boolean;
+}
+
+export interface Task {
+  id: ID;
+  title: string;
+  notes: string;
+  status: Status;
+  completedAt: number | null;
+  trashedAt: number | null;
+  bucket: Bucket;
+  /** "When": the day the to-do appears in Today. */
+  startDate: DateStr | null;
+  evening: boolean;
+  deadline: DateStr | null;
+  /** HH:mm on startDate. */
+  reminder: string | null;
+  /** "date time" of the last reminder shown, so it fires once. */
+  remindedAt: string | null;
+  areaId: ID | null;
+  projectId: ID | null;
+  headingId: ID | null;
+  tagIds: ID[];
+  checklist: ChecklistItem[];
+  repeatId: ID | null;
+  /** The completed to-do that created this repeat copy. */
+  spawnedFrom: ID | null;
+  order: number;
+  todayOrder: number;
+  createdAt: number;
+}
+
+export interface Project {
+  id: ID;
+  title: string;
+  notes: string;
+  areaId: ID | null;
+  status: Status;
+  completedAt: number | null;
+  trashedAt: number | null;
+  bucket: 'anytime' | 'someday';
+  startDate: DateStr | null;
+  deadline: DateStr | null;
+  tagIds: ID[];
+  order: number;
+  createdAt: number;
+}
+
+export interface Area {
+  id: ID;
+  title: string;
+  order: number;
+}
+
+export interface Heading {
+  id: ID;
+  projectId: ID;
+  title: string;
+  order: number;
+}
+
+export interface Tag {
+  id: ID;
+  title: string;
+  order: number;
+}
+
+export type RepeatUnit = 'day' | 'week' | 'month' | 'year';
+
+export interface RepeatConfig {
+  /** "schedule" repeats on fixed dates; "completion" counts from when you finish. */
+  mode: 'schedule' | 'completion';
+  unit: RepeatUnit;
+  interval: number;
+  /** 0 = Sunday. Only used by weekly schedules. */
+  weekdays: number[];
+}
+
+export type TaskTemplate = Pick<
+  Task,
+  'title' | 'notes' | 'areaId' | 'projectId' | 'headingId' | 'tagIds' | 'checklist' | 'evening' | 'reminder'
+> & { deadlineOffset: number | null };
+
+export interface RepeatRule extends RepeatConfig {
+  id: ID;
+  template: TaskTemplate;
+  anchor: DateStr;
+  /** Next date a schedule creates a copy; null for "completion" rules. */
+  nextDate: DateStr | null;
+}
+
+export interface Rows {
+  tasks: Task;
+  projects: Project;
+  areas: Area;
+  headings: Heading;
+  tags: Tag;
+  rules: RepeatRule;
+}
